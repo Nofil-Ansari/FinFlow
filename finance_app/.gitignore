@@ -3,6 +3,9 @@
 venv/
 __pycache__/
 *.pyc
+*.db
+instance/
+data_old/
 
 # IDE
 .vscode/
