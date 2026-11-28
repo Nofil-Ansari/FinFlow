@@ -238,7 +238,7 @@ class LexicalMatcher:
                 score += tf * idf
 
             # Exact phrase or title boost
-            title_lower = self.chunks[idx].title.lower()
+            title_lower = (self.chunks[idx].title or "").lower()
             if any(t in title_lower for t in q_tokens):
                 score *= 1.5
 
@@ -293,17 +293,19 @@ class ReRanker:
             score = rrf_score
 
             # 1. Authority Boost
-            authority = chunk.metadata.get("authority", "")
+            authority = chunk.metadata.get("authority") or ""
+            auth_lower = str(authority).lower()
+            content_lower = (chunk.content or "").lower()
             for auth_name, boost in self.AUTHORITY_BOOSTS.items():
                 if (
-                    auth_name.lower() in authority.lower()
-                    or auth_name.lower() in chunk.content.lower()
+                    auth_name.lower() in auth_lower
+                    or auth_name.lower() in content_lower
                 ):
                     score *= boost
                     break
 
             # 2. Exact Title Match Bonus
-            title_words = set(chunk.title.lower().split())
+            title_words = set((chunk.title or "").lower().split())
             query_words = set(q_lower.split())
             overlap = len(title_words.intersection(query_words))
             if overlap > 0:

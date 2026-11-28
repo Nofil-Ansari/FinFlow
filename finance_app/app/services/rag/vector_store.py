@@ -151,9 +151,9 @@ class LocalVectorStore(VectorStoreBase):
 
         for idx in ranked_indices:
             ch = self.chunks[idx]
-            if category and ch.category.lower() != category.lower():
+            if category and (ch.category or "").lower() != category.lower():
                 continue
-            if tag and tag.lower() not in [t.lower() for t in ch.tags]:
+            if tag and tag.lower() not in [(t or "").lower() for t in (ch.tags or [])]:
                 continue
 
             results.append((ch, float(scores[idx])))
@@ -271,7 +271,10 @@ class PgVectorStore(VectorStoreBase):
                     cast(RagKnowledgeChunk.tags, String).ilike(f'%"{tag}"%')
                 )
 
-            distance_expr = RagKnowledgeChunk.embedding.cosine_distance(query_vector)
+            if hasattr(RagKnowledgeChunk.embedding, "cosine_distance"):
+                distance_expr = RagKnowledgeChunk.embedding.cosine_distance(query_vector)
+            else:
+                distance_expr = RagKnowledgeChunk.embedding.op("<=>")(query_vector)
             results_raw = (
                 query.add_columns(distance_expr)
                 .order_by(distance_expr)
