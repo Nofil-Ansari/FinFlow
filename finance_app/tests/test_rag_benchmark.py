@@ -19,7 +19,6 @@ from app.services.rag.embeddings import LocalTfidfEmbedding
 from app.services.rag.vector_store import LocalVectorStore
 from app.services.rag.retrieval import HybridRetriever
 
-
 # ── Shared seeded corpus (mirrors the 4 real knowledge domains) ───────────────
 
 SEED_CHUNKS = [
@@ -35,7 +34,10 @@ SEED_CHUNKS = [
         ),
         category="tax_rates",
         tags=["tax", "fbr", "salary", "rates", "slab", "income tax"],
-        metadata={"authority": "Federal Board of Revenue (FBR)", "tax_year": "2024-2025"},
+        metadata={
+            "authority": "Federal Board of Revenue (FBR)",
+            "tax_year": "2024-2025",
+        },
     ),
     KnowledgeChunk(
         chunk_id="fbr-tax-02",
@@ -48,7 +50,10 @@ SEED_CHUNKS = [
         ),
         category="tax_rates",
         tags=["tax", "fbr", "non-filer", "withholding", "atl"],
-        metadata={"authority": "Federal Board of Revenue (FBR)", "tax_year": "2024-2025"},
+        metadata={
+            "authority": "Federal Board of Revenue (FBR)",
+            "tax_year": "2024-2025",
+        },
     ),
     # --- National Savings ---
     KnowledgeChunk(
@@ -115,7 +120,15 @@ SEED_CHUNKS = [
             "at significantly lower cost for short urban distances."
         ),
         category="substitutions",
-        tags=["transport", "careem", "uber", "indrive", "bykea", "cheaper", "alternative"],
+        tags=[
+            "transport",
+            "careem",
+            "uber",
+            "indrive",
+            "bykea",
+            "cheaper",
+            "alternative",
+        ],
         metadata={"authority": "Market Survey"},
     ),
     KnowledgeChunk(
@@ -178,18 +191,21 @@ class TestRagBenchmark(unittest.TestCase):
     def test_hit_rate_at_3_tax(self):
         """Query for salaried tax rates must return an FBR tax chunk in top-3."""
         results = self.retriever.retrieve("salaried income tax rate", top_k=3)
-        self.assertGreaterEqual(len(results), 1, "Expected at least 1 result for tax query")
+        self.assertGreaterEqual(
+            len(results), 1, "Expected at least 1 result for tax query"
+        )
 
         hit = any(
-            r.chunk.category == "tax_rates" and "fbr" in r.chunk.doc_id
-            for r in results
+            r.chunk.category == "tax_rates" and "fbr" in r.chunk.doc_id for r in results
         )
         self.assertTrue(hit, "Top-3 results must include an FBR tax_rates chunk")
 
     def test_hit_rate_at_3_savings(self):
         """Query for Behbood certificate must return a national_savings chunk in top-3."""
         results = self.retriever.retrieve("behbood certificate profit rate", top_k=3)
-        self.assertGreaterEqual(len(results), 1, "Expected at least 1 result for savings query")
+        self.assertGreaterEqual(
+            len(results), 1, "Expected at least 1 result for savings query"
+        )
 
         hit = any(r.chunk.category == "national_savings" for r in results)
         self.assertTrue(hit, "Top-3 results must include a national_savings chunk")
@@ -197,7 +213,9 @@ class TestRagBenchmark(unittest.TestCase):
     def test_hit_rate_at_3_zakat(self):
         """Query for Zakat CZ-50 form must return a zakat chunk in top-3."""
         results = self.retriever.retrieve("zakat deduction form cz-50", top_k=3)
-        self.assertGreaterEqual(len(results), 1, "Expected at least 1 result for zakat query")
+        self.assertGreaterEqual(
+            len(results), 1, "Expected at least 1 result for zakat query"
+        )
 
         hit = any(r.chunk.category == "zakat" for r in results)
         self.assertTrue(hit, "Top-3 results must include a zakat chunk")
@@ -205,7 +223,9 @@ class TestRagBenchmark(unittest.TestCase):
     def test_hit_rate_at_3_substitutions(self):
         """Query for cheaper Careem alternative must return a substitutions chunk in top-3."""
         results = self.retriever.retrieve("cheaper alternative to careem", top_k=3)
-        self.assertGreaterEqual(len(results), 1, "Expected at least 1 result for substitutions query")
+        self.assertGreaterEqual(
+            len(results), 1, "Expected at least 1 result for substitutions query"
+        )
 
         hit = any(r.chunk.category == "substitutions" for r in results)
         self.assertTrue(hit, "Top-3 results must include a substitutions chunk")
@@ -222,22 +242,26 @@ class TestRagBenchmark(unittest.TestCase):
 
         top_content = zakat_results[0].chunk.content
         self.assertIn(
-            "2.5", top_content,
-            f"Official Zakat rate '2.5' not found in top chunk content: {top_content[:200]}"
+            "2.5",
+            top_content,
+            f"Official Zakat rate '2.5' not found in top chunk content: {top_content[:200]}",
         )
 
     def test_numerical_accuracy_behbood_rate(self):
         """Top Behbood chunk must contain the official 15.36% annual yield."""
         results = self.retriever.retrieve("behbood certificate profit rate", top_k=3)
-        self.assertGreaterEqual(len(results), 1, "No results returned for Behbood query")
+        self.assertGreaterEqual(
+            len(results), 1, "No results returned for Behbood query"
+        )
 
         savings_results = [r for r in results if r.chunk.category == "national_savings"]
         self.assertGreater(len(savings_results), 0, "No national_savings results found")
 
         top_content = savings_results[0].chunk.content
         self.assertIn(
-            "15.36", top_content,
-            f"Official Behbood yield '15.36' not found in top chunk: {top_content[:200]}"
+            "15.36",
+            top_content,
+            f"Official Behbood yield '15.36' not found in top chunk: {top_content[:200]}",
         )
 
     # ── Anti-Hallucination Gating Test ────────────────────────────────────────
@@ -251,8 +275,9 @@ class TestRagBenchmark(unittest.TestCase):
             "how to bake chocolate cake in Paris", top_k=3
         )
         self.assertEqual(
-            len(results), 0,
-            f"Expected 0 results for off-topic query at threshold=0.85, got {len(results)}"
+            len(results),
+            0,
+            f"Expected 0 results for off-topic query at threshold=0.85, got {len(results)}",
         )
 
     # ── Latency Test ──────────────────────────────────────────────────────────
@@ -266,13 +291,17 @@ class TestRagBenchmark(unittest.TestCase):
         elapsed_ms = (time.monotonic() - start) * 1000
 
         self.assertLess(
-            elapsed_ms, 500,
-            f"Retrieval took {elapsed_ms:.1f} ms — exceeded 500 ms budget"
+            elapsed_ms,
+            500,
+            f"Retrieval took {elapsed_ms:.1f} ms — exceeded 500 ms budget",
         )
         # Also sanity-check that we actually got results (not short-circuited early)
-        self.assertGreater(len(results), 0, "Latency test returned no results — pipeline may have errored")
+        self.assertGreater(
+            len(results),
+            0,
+            "Latency test returned no results — pipeline may have errored",
+        )
 
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
-

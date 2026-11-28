@@ -15,7 +15,10 @@ Commands:
 import sys
 import os
 import json
+import logging
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +45,9 @@ def get_embedding_service():
     base_dir = Path(__file__).parent
     cache_dir = base_dir / "data" / "knowledge" / "processed" / "cache"
     gemini_svc = GeminiEmbeddingService()
-    return TwoTierCachedEmbeddingService(inner_service=gemini_svc, cache_dir=str(cache_dir))
+    return TwoTierCachedEmbeddingService(
+        inner_service=gemini_svc, cache_dir=str(cache_dir)
+    )
 
 
 def cmd_ingest():
@@ -59,12 +64,14 @@ def cmd_stats():
     pipeline = get_pipeline()
     chunks = pipeline.load_processed_chunks()
     if not chunks:
-        print("No processed chunks found. Please run 'python manage_rag.py ingest' first.")
+        print(
+            "No processed chunks found. Please run 'python manage_rag.py ingest' first."
+        )
         return
 
     print("=== FinanceFlow RAG Knowledge Corpus Stats ===")
     print(f"Total Chunks: {len(chunks)}")
-    
+
     categories = {}
     total_tokens = 0
     for ch in chunks:
@@ -82,7 +89,9 @@ def cmd_search(query: str):
     pipeline = get_pipeline()
     chunks = pipeline.load_processed_chunks()
     if not chunks:
-        print("No processed chunks found. Please run 'python manage_rag.py ingest' first.")
+        print(
+            "No processed chunks found. Please run 'python manage_rag.py ingest' first."
+        )
         return
 
     q_lower = query.lower()
@@ -91,7 +100,10 @@ def cmd_search(query: str):
         if q_lower in ch.title.lower() or q_lower in ch.content.lower():
             matches.append(ch)
 
-    print(f"\nKeyword search results for: '{query}' ({len(matches)} matching chunks)\n" + "─" * 60)
+    print(
+        f"\nKeyword search results for: '{query}' ({len(matches)} matching chunks)\n"
+        + "─" * 60
+    )
     for i, ch in enumerate(matches[:5], 1):
         print(f"[{i}] {ch.title} ({ch.category}) — ID: {ch.chunk_id}")
         preview = ch.content.strip().replace("\n", " ")[:160]
@@ -109,6 +121,7 @@ def cmd_embed():
     if "postgres" in os.environ.get("DATABASE_URL", "").lower():
         try:
             from app import create_app
+
             app = create_app()
             app.app_context().push()
         except Exception as e:
@@ -121,7 +134,9 @@ def cmd_embed():
     texts = [f"{c.title}\n{c.content}" for c in chunks]
     embeddings = embedding_svc.embed_batch(texts)
 
-    print(f"Indexing {len(embeddings)} vectors into vector store ({vector_store.__class__.__name__})...")
+    print(
+        f"Indexing {len(embeddings)} vectors into vector store ({vector_store.__class__.__name__})..."
+    )
     vector_store.add_chunks(chunks, embeddings)
     print("✓ Vector store indexing complete!")
     print(f"  • Total indexed items: {vector_store.count()}")
@@ -155,7 +170,9 @@ def cmd_query(query: str, top_k: int = 5):
 def cmd_warm_cache():
     embedding_svc = get_embedding_service()
     if not embedding_svc.redis_client:
-        print("Redis is not configured or not running. Set REDIS_URL to use Redis warming.")
+        print(
+            "Redis is not configured or not running. Set REDIS_URL to use Redis warming."
+        )
         return
 
     count = embedding_svc.warm_redis_from_disk()
@@ -166,7 +183,9 @@ def cmd_retrieve(query: str, top_k: int = 5):
     pipeline = get_pipeline()
     chunks = pipeline.load_processed_chunks()
     if not chunks:
-        print("No processed chunks found. Please run 'python manage_rag.py embed' first.")
+        print(
+            "No processed chunks found. Please run 'python manage_rag.py embed' first."
+        )
         return
 
     embedding_svc = get_embedding_service()
@@ -182,7 +201,7 @@ def cmd_retrieve(query: str, top_k: int = 5):
         vector_store=vector_store,
         embedding_service=embedding_svc,
         chunks=chunks,
-        relevance_threshold=0.30
+        relevance_threshold=0.30,
     )
 
     norm_q = QueryProcessor.normalize_query(query)
@@ -194,12 +213,16 @@ def cmd_retrieve(query: str, top_k: int = 5):
     results = retriever.retrieve(query=query, top_k=top_k)
 
     if not results:
-        print("⚠️ No relevant knowledge chunks met the relevance threshold (Gated query).")
+        print(
+            "⚠️ No relevant knowledge chunks met the relevance threshold (Gated query)."
+        )
         return
 
     print(f"Retrieved {len(results)} authoritative chunks:\n")
     for i, res in enumerate(results, 1):
-        print(f"[{i}] Rank Score: {res.score:.4f} (Dense: {res.vector_score:.4f}, Lexical: {res.lexical_score:.4f})")
+        print(
+            f"[{i}] Rank Score: {res.score:.4f} (Dense: {res.vector_score:.4f}, Lexical: {res.lexical_score:.4f})"
+        )
         print(f"    Citation: {res.citation}")
         print(f"    Category: {res.chunk.category} | ID: {res.chunk.chunk_id}")
         if res.matched_terms:
@@ -210,7 +233,9 @@ def cmd_retrieve(query: str, top_k: int = 5):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python manage_rag.py [ingest | stats | search <q> | embed | query <q> | warm-cache | retrieve <q>]")
+        print(
+            "Usage: python manage_rag.py [ingest | stats | search <q> | embed | query <q> | warm-cache | retrieve <q>]"
+        )
         sys.exit(1)
 
     cmd = sys.argv[1].lower()
@@ -227,15 +252,21 @@ if __name__ == "__main__":
         cmd_embed()
     elif cmd == "query":
         if len(sys.argv) < 3:
-            print("Please provide a query, e.g. python manage_rag.py query 'salary tax rates 2024'")
+            print(
+                "Please provide a query, e.g. python manage_rag.py query 'salary tax rates 2024'"
+            )
             sys.exit(1)
         cmd_query(" ".join(sys.argv[2:]))
     elif cmd == "warm-cache":
         cmd_warm_cache()
     elif cmd == "retrieve":
         if len(sys.argv) < 3:
-            print("Please provide a query, e.g. python manage_rag.py retrieve 'tax on 1.5 lakh salary'")
+            print(
+                "Please provide a query, e.g. python manage_rag.py retrieve 'tax on 1.5 lakh salary'"
+            )
             sys.exit(1)
         cmd_retrieve(" ".join(sys.argv[2:]))
     else:
-        print(f"Unknown command '{cmd}'. Available: ingest, stats, search, embed, query, warm-cache, retrieve")
+        print(
+            f"Unknown command '{cmd}'. Available: ingest, stats, search, embed, query, warm-cache, retrieve"
+        )

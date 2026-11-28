@@ -35,7 +35,10 @@ class TestRagRetrieval(unittest.TestCase):
                 content="Under Clause 1A, income tax on salaried individuals earning over 600,000 PKR begins at 5 percent up to 1,200,000 PKR.",
                 category="tax_rates",
                 tags=["tax", "fbr", "salary", "rates"],
-                metadata={"authority": "Federal Board of Revenue (FBR)", "tax_year": "2024-2025"}
+                metadata={
+                    "authority": "Federal Board of Revenue (FBR)",
+                    "tax_year": "2024-2025",
+                },
             ),
             KnowledgeChunk(
                 chunk_id="cdns-behbood-01",
@@ -44,7 +47,9 @@ class TestRagRetrieval(unittest.TestCase):
                 content="Behbood Savings Certificates offered by CDNS provide an annual profit rate of 15.36 percent for senior citizens and widows.",
                 category="national_savings",
                 tags=["cdns", "behbood", "savings", "profit"],
-                metadata={"authority": "Central Directorate of National Savings (CDNS)"}
+                metadata={
+                    "authority": "Central Directorate of National Savings (CDNS)"
+                },
             ),
             KnowledgeChunk(
                 chunk_id="zakat-cz50-01",
@@ -53,7 +58,9 @@ class TestRagRetrieval(unittest.TestCase):
                 content="Zakat of 2.5 percent is deducted on 1st Ramadan from saving accounts. Form CZ-50 must be submitted for exemption.",
                 category="zakat",
                 tags=["zakat", "cz-50", "nisab", "deduction"],
-                metadata={"authority": "Ministry of Poverty Alleviation & Social Safety"}
+                metadata={
+                    "authority": "Ministry of Poverty Alleviation & Social Safety"
+                },
             ),
             KnowledgeChunk(
                 chunk_id="sub-transport-01",
@@ -62,19 +69,21 @@ class TestRagRetrieval(unittest.TestCase):
                 content="InDrive offers 25-35 percent lower fares than Careem and Uber by allowing fare negotiation.",
                 category="substitutions",
                 tags=["transport", "careem", "uber", "indrive"],
-                metadata={"authority": "Market Survey"}
+                metadata={"authority": "Market Survey"},
             ),
         ]
 
         # Seed vector store
-        embeddings = self.embed_svc.embed_batch([f"{c.title}\n{c.content}" for c in self.chunks])
+        embeddings = self.embed_svc.embed_batch(
+            [f"{c.title}\n{c.content}" for c in self.chunks]
+        )
         self.vector_store.add_chunks(self.chunks, embeddings)
 
         self.retriever = HybridRetriever(
             vector_store=self.vector_store,
             embedding_service=self.embed_svc,
             chunks=self.chunks,
-            relevance_threshold=0.01  # Low threshold for test fixture verification
+            relevance_threshold=0.01,  # Low threshold for test fixture verification
         )
 
     def tearDown(self):
@@ -116,7 +125,9 @@ class TestRagRetrieval(unittest.TestCase):
         self.assertIn("cz-50", [m.lower() for m in matched])
 
     def test_hybrid_retrieval_and_authority_boost(self):
-        results = self.retriever.retrieve("What are the salaried income tax rates for 2024?", top_k=2)
+        results = self.retriever.retrieve(
+            "What are the salaried income tax rates for 2024?", top_k=2
+        )
         self.assertGreater(len(results), 0)
         top_result = results[0]
         self.assertEqual(top_result.chunk.chunk_id, "fbr-tax-01")
@@ -129,13 +140,14 @@ class TestRagRetrieval(unittest.TestCase):
             vector_store=self.vector_store,
             embedding_service=self.embed_svc,
             chunks=self.chunks,
-            relevance_threshold=0.85
+            relevance_threshold=0.85,
         )
         # Random non-financial query
-        results = gated_retriever.retrieve("How do I make chocolate chip cookies in Paris?", top_k=3)
+        results = gated_retriever.retrieve(
+            "How do I make chocolate chip cookies in Paris?", top_k=3
+        )
         self.assertEqual(len(results), 0)
 
 
 if __name__ == "__main__":
     unittest.main()
-

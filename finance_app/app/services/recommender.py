@@ -451,6 +451,7 @@ def build_groq_context(user_id: int, retrieved_chunks: list = None) -> str:
     # Ingest verified RAG knowledge context if provided
     if retrieved_chunks:
         from app.services.rag.prompt_synthesizer import PromptSynthesizer
+
         rag_context = PromptSynthesizer.format_context(retrieved_chunks)
         if rag_context:
             lines.append(rag_context)

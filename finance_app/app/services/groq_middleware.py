@@ -294,6 +294,7 @@ class GroqMiddleware:
         retrieved_chunks = []
         try:
             from app.services.rag import get_rag_retriever
+
             retriever = get_rag_retriever()
             retrieved_chunks = retriever.retrieve(user_message, top_k=3)
         except Exception as e:
@@ -305,7 +306,9 @@ class GroqMiddleware:
 
         # 4. Handle offline/no-key mode
         if not api_key:
-            fallback = cls._fallback_response(user_message, retrieved_chunks=retrieved_chunks)
+            fallback = cls._fallback_response(
+                user_message, retrieved_chunks=retrieved_chunks
+            )
             cls._save_message(user_id, "assistant", fallback, tokens=0)
             return {
                 "response": fallback,
@@ -416,7 +419,9 @@ class GroqMiddleware:
         except requests.exceptions.RequestException as e:
             sanitized_err = sanitize_url(str(e))
             logger.error(f"Groq API call error for user {user_id}: {sanitized_err}")
-            fallback = cls._fallback_response(user_message, retrieved_chunks=retrieved_chunks)
+            fallback = cls._fallback_response(
+                user_message, retrieved_chunks=retrieved_chunks
+            )
             cls._save_message(user_id, "assistant", fallback)
             return {
                 "response": fallback,
@@ -458,7 +463,9 @@ class GroqMiddleware:
         db.session.commit()
 
     @classmethod
-    def _fallback_response(cls, user_message: str, retrieved_chunks: list = None) -> str:
+    def _fallback_response(
+        cls, user_message: str, retrieved_chunks: list = None
+    ) -> str:
         """Contextual Pakistani financial rule-based advice when Groq API key is not set.
         Enriched with top verified RAG knowledge chunks when available.
         """

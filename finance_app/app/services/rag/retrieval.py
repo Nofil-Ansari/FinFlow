@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class RetrievalResult:
     """Represents a retrieved, scored, and re-ranked knowledge chunk with citation details."""
+
     chunk: KnowledgeChunk
     score: float
     vector_score: float
@@ -49,9 +50,18 @@ class QueryProcessor:
     """Normalizes Pakistani financial terminology, currency units, and detects category intent."""
 
     CURRENCY_REPLACEMENTS = [
-        (re.compile(r"(\d+(?:\.\d+)?)\s*(?:lakh|lac|lacs|lakhs)\b", re.IGNORECASE), lambda m: f"{int(float(m.group(1)) * 100000)} PKR"),
-        (re.compile(r"(\d+(?:\.\d+)?)\s*(?:crore|crores)\b", re.IGNORECASE), lambda m: f"{int(float(m.group(1)) * 10000000)} PKR"),
-        (re.compile(r"(\d+(?:\.\d+)?)\s*(?:k)\b", re.IGNORECASE), lambda m: f"{int(float(m.group(1)) * 1000)} PKR"),
+        (
+            re.compile(r"(\d+(?:\.\d+)?)\s*(?:lakh|lac|lacs|lakhs)\b", re.IGNORECASE),
+            lambda m: f"{int(float(m.group(1)) * 100000)} PKR",
+        ),
+        (
+            re.compile(r"(\d+(?:\.\d+)?)\s*(?:crore|crores)\b", re.IGNORECASE),
+            lambda m: f"{int(float(m.group(1)) * 10000000)} PKR",
+        ),
+        (
+            re.compile(r"(\d+(?:\.\d+)?)\s*(?:k)\b", re.IGNORECASE),
+            lambda m: f"{int(float(m.group(1)) * 1000)} PKR",
+        ),
     ]
 
     SLANG_SYNONYMS = {
@@ -71,11 +81,57 @@ class QueryProcessor:
     }
 
     CATEGORY_INTENT_KEYWORDS = {
-        "tax_rates": ["tax", "fbr", "salary", "income tax", "slab", "withholding", "wht", "filer", "non-filer"],
-        "banking": ["sbp", "state bank", "policy rate", "interest", "raast", "asaan", "dpc", "deposit protection"],
-        "national_savings": ["national savings", "cdns", "behbood", "regular income", "special savings", "defense savings", "bahbood"],
-        "zakat": ["zakat", "nisab", "cz-50", "cz50", "exemption", "deduction", "ramadan"],
-        "substitutions": ["alternative", "substitute", "cheaper", "careem", "uber", "indrive", "bykea", "netflix", "spotify", "panadol"],
+        "tax_rates": [
+            "tax",
+            "fbr",
+            "salary",
+            "income tax",
+            "slab",
+            "withholding",
+            "wht",
+            "filer",
+            "non-filer",
+        ],
+        "banking": [
+            "sbp",
+            "state bank",
+            "policy rate",
+            "interest",
+            "raast",
+            "asaan",
+            "dpc",
+            "deposit protection",
+        ],
+        "national_savings": [
+            "national savings",
+            "cdns",
+            "behbood",
+            "regular income",
+            "special savings",
+            "defense savings",
+            "bahbood",
+        ],
+        "zakat": [
+            "zakat",
+            "nisab",
+            "cz-50",
+            "cz50",
+            "exemption",
+            "deduction",
+            "ramadan",
+        ],
+        "substitutions": [
+            "alternative",
+            "substitute",
+            "cheaper",
+            "careem",
+            "uber",
+            "indrive",
+            "bykea",
+            "netflix",
+            "spotify",
+            "panadol",
+        ],
     }
 
     @classmethod
@@ -125,8 +181,17 @@ class LexicalMatcher:
             self.index_chunks(chunks)
 
     def _tokenize(self, text: str) -> List[str]:
-        cleaned = re.sub(r"[^\w\s]", " ", text.lower())
-        return [w for w in cleaned.split() if len(w) > 1]
+        cleaned = re.sub(r"[^\w\s\-]", " ", text.lower())
+        tokens = []
+        for w in cleaned.split():
+            w = w.strip("-")
+            if len(w) > 1:
+                tokens.append(w)
+                if "-" in w:
+                    for part in w.split("-"):
+                        if len(part) > 1:
+                            tokens.append(part)
+        return tokens
 
     def index_chunks(self, chunks: List[KnowledgeChunk]):
         self.chunks = list(chunks)
@@ -142,7 +207,9 @@ class LexicalMatcher:
             for t in unique_tokens:
                 self.doc_freq[t] = self.doc_freq.get(t, 0) + 1
 
-    def search(self, query: str, top_k: int = 15) -> List[Tuple[KnowledgeChunk, float, List[str]]]:
+    def search(
+        self, query: str, top_k: int = 15
+    ) -> List[Tuple[KnowledgeChunk, float, List[str]]]:
         if not self.chunks or self.total_docs == 0:
             return []
 
@@ -203,7 +270,9 @@ class ReRanker:
         self.threshold = threshold
 
     def _build_citation(self, chunk: KnowledgeChunk) -> str:
-        authority = chunk.metadata.get("authority") or chunk.jurisdiction or "Pakistan Market"
+        authority = (
+            chunk.metadata.get("authority") or chunk.jurisdiction or "Pakistan Market"
+        )
         eff_date = chunk.effective_date or chunk.metadata.get("tax_year") or "2024-2025"
         return f"[Source: {chunk.title} | {authority} ({eff_date})]"
 
@@ -211,7 +280,7 @@ class ReRanker:
         self,
         candidates: List[Tuple[KnowledgeChunk, float, float, List[str]]],
         query: str,
-        top_k: int = 5
+        top_k: int = 5,
     ) -> List[RetrievalResult]:
         """candidates are (chunk, rrf_score, vector_score, matched_terms)."""
         if not candidates:
@@ -226,7 +295,10 @@ class ReRanker:
             # 1. Authority Boost
             authority = chunk.metadata.get("authority", "")
             for auth_name, boost in self.AUTHORITY_BOOSTS.items():
-                if auth_name.lower() in authority.lower() or auth_name.lower() in chunk.content.lower():
+                if (
+                    auth_name.lower() in authority.lower()
+                    or auth_name.lower() in chunk.content.lower()
+                ):
                     score *= boost
                     break
 
@@ -235,7 +307,7 @@ class ReRanker:
             query_words = set(q_lower.split())
             overlap = len(title_words.intersection(query_words))
             if overlap > 0:
-                score *= (1.0 + (overlap * 0.15))
+                score *= 1.0 + (overlap * 0.15)
 
             # 3. Dynamic Relevance Gating Check
             # Combined signal: score normalized against minimum semantic bar
@@ -243,14 +315,16 @@ class ReRanker:
                 continue
 
             citation = self._build_citation(chunk)
-            reranked.append(RetrievalResult(
-                chunk=chunk,
-                score=score,
-                vector_score=vec_score,
-                lexical_score=rrf_score,
-                citation=citation,
-                matched_terms=matched
-            ))
+            reranked.append(
+                RetrievalResult(
+                    chunk=chunk,
+                    score=score,
+                    vector_score=vec_score,
+                    lexical_score=rrf_score,
+                    citation=citation,
+                    matched_terms=matched,
+                )
+            )
 
         reranked.sort(key=lambda r: r.score, reverse=True)
         return reranked[:top_k]
@@ -283,27 +357,26 @@ class HybridRetriever:
         self.lexical_matcher.index_chunks(chunks)
 
     def retrieve(
-        self,
-        query: str,
-        top_k: int = 5,
-        category: Optional[str] = None
+        self, query: str, top_k: int = 5, category: Optional[str] = None
     ) -> List[RetrievalResult]:
         """Executes full hybrid retrieval pipeline."""
         normalized_q = QueryProcessor.normalize_query(query)
-        detected_category = category or QueryProcessor.detect_category_intent(normalized_q)
+        detected_category = category or QueryProcessor.detect_category_intent(
+            normalized_q
+        )
 
         # Stage 1A: Dense Vector Retrieval (Top 15)
         query_vec = self.embedding_service.embed_text(normalized_q)
         dense_results = self.vector_store.search(
-            query_vector=query_vec,
-            top_k=15,
-            category=detected_category
+            query_vector=query_vec, top_k=15, category=detected_category
         )
 
         # Stage 1B: Lexical Retrieval (Top 15)
         lexical_results = self.lexical_matcher.search(normalized_q, top_k=15)
         if detected_category:
-            lexical_results = [r for r in lexical_results if r[0].category == detected_category]
+            lexical_results = [
+                r for r in lexical_results if r[0].category == detected_category
+            ]
 
         # Stage 2: Reciprocal Rank Fusion (RRF)
         # RRF_Score = 1 / (k + rank_dense) + 1 / (k + rank_lexical)
@@ -339,4 +412,3 @@ class HybridRetriever:
 
         # Stage 3: Re-ranking and Gating
         return self.reranker.rerank(candidates, query=normalized_q, top_k=top_k)
-

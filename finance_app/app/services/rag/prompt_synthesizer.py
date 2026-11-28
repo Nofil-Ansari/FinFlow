@@ -11,7 +11,10 @@ from typing import List, Optional
 
 from app.services.rag.retrieval import HybridRetriever, RetrievalResult
 from app.services.rag.pipeline import CorpusPipeline
-from app.services.rag.embeddings import GeminiEmbeddingService, TwoTierCachedEmbeddingService
+from app.services.rag.embeddings import (
+    GeminiEmbeddingService,
+    TwoTierCachedEmbeddingService,
+)
 from app.services.rag.vector_store import get_vector_store
 
 logger = logging.getLogger(__name__)
@@ -91,14 +94,15 @@ def get_rag_retriever(force_reload: bool = False) -> HybridRetriever:
         _, chunks = pipeline.run()
 
     embedding_svc = TwoTierCachedEmbeddingService(
-        inner_service=GeminiEmbeddingService(),
-        cache_dir=str(cache_dir)
+        inner_service=GeminiEmbeddingService(), cache_dir=str(cache_dir)
     )
     vector_store = get_vector_store()
 
     # If vector store is empty, embed chunks
     if vector_store.count() == 0 and chunks:
-        logger.info("Vector store index is empty. Embedding and indexing knowledge chunks...")
+        logger.info(
+            "Vector store index is empty. Embedding and indexing knowledge chunks..."
+        )
         texts = [f"{c.title}\n{c.content}" for c in chunks]
         embeddings = embedding_svc.embed_batch(texts)
         vector_store.add_chunks(chunks, embeddings)
@@ -107,7 +111,6 @@ def get_rag_retriever(force_reload: bool = False) -> HybridRetriever:
         vector_store=vector_store,
         embedding_service=embedding_svc,
         chunks=chunks,
-        relevance_threshold=0.30
+        relevance_threshold=0.30,
     )
     return _GLOBAL_RETRIEVER
-

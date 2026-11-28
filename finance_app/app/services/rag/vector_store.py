@@ -66,9 +66,13 @@ class LocalVectorStore(VectorStoreBase):
             idx_encoder = data.get("encoder")
             idx_dim = data.get("dimension")
             if idx_encoder and idx_encoder != self.encoder_name:
-                logger.warning(f"Vector index encoder mismatch: {idx_encoder} != {self.encoder_name}")
+                logger.warning(
+                    f"Vector index encoder mismatch: {idx_encoder} != {self.encoder_name}"
+                )
             if idx_dim and idx_dim != self.dimension:
-                logger.warning(f"Vector index dimension mismatch: {idx_dim} != {self.dimension}")
+                logger.warning(
+                    f"Vector index dimension mismatch: {idx_dim} != {self.dimension}"
+                )
             self.chunks = [KnowledgeChunk.from_dict(c) for c in data.get("chunks", [])]
             raw_emb = data.get("embeddings", [])
             if raw_emb:
