@@ -1,7 +1,7 @@
 import os
 from flask import Flask
 from .config import config_map
-from .extensions import db, migrate, login_manager, csrf, mail, oauth, socketio
+from .extensions import db, migrate, login_manager, csrf, mail, oauth, socketio, limiter
 
 
 def create_app(config_name=None):
@@ -12,6 +12,18 @@ def create_app(config_name=None):
     app = Flask(__name__)
     app.config.from_object(config_map[config_name])
 
+    # Enforce strict SECRET_KEY validation in production
+    if config_name == "production":
+        secret = os.environ.get("SECRET_KEY")
+        if not secret or secret in (
+            "dev-secret-key-change-me",
+            "dev-secret-change-me-in-production",
+        ):
+            raise ValueError(
+                "SECRET_KEY environment variable must be set to a secure, unique value in production."
+            )
+        app.config["SECRET_KEY"] = secret
+
     # Initialize extensions
     db.init_app(app)
     migrate.init_app(app, db)
@@ -20,6 +32,7 @@ def create_app(config_name=None):
     mail.init_app(app)
     oauth.init_app(app)
     socketio.init_app(app)
+    limiter.init_app(app)
 
     # Register Google OAuth
     if app.config.get("GOOGLE_CLIENT_ID"):

@@ -52,6 +52,8 @@ class ProductionConfig(Config):
     SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # In production, require an explicit SECRET_KEY (never use dev fallback)
+    SECRET_KEY = os.getenv("SECRET_KEY")
 
 
 class TestingConfig(Config):
@@ -60,6 +62,7 @@ class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
+    RATELIMIT_ENABLED = False
 
 
 config_map = {

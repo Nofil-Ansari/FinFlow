@@ -12,7 +12,7 @@ Split: Chronological 80/20 (prevents temporal data leakage).
 """
 
 import os
-import pickle
+import joblib
 import logging
 from typing import Dict, Tuple, Optional
 from datetime import date
@@ -211,16 +211,15 @@ def train_models(user_id: int) -> Optional[Dict]:
 
     os.makedirs(MODEL_DIR, exist_ok=True)
     model_path = os.path.join(MODEL_DIR, f"user_{user_id}_model.pkl")
-    with open(model_path, "wb") as f:
-        pickle.dump(
-            {
-                "model": best_model,
-                "encoder": le,
-                "feature_cols": FEATURE_COLS,
-                "best_name": best_name,
-            },
-            f,
-        )
+    joblib.dump(
+        {
+            "model": best_model,
+            "encoder": le,
+            "feature_cols": FEATURE_COLS,
+            "best_name": best_name,
+        },
+        model_path,
+    )
 
     return {
         name: {k: v for k, v in metrics.items() if k != "model"}
@@ -246,8 +245,7 @@ def predict_next_month(user_id: int) -> Optional[pd.DataFrame]:
             return None
 
     try:
-        with open(model_path, "rb") as f:
-            artefact = pickle.load(f)
+        artefact = joblib.load(model_path)
     except Exception as e:
         logger.error(f"Failed to load model for user {user_id}: {e}")
         return None

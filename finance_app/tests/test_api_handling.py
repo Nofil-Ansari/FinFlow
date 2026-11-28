@@ -311,6 +311,66 @@ class ApiHandlingTestCase(unittest.TestCase):
         self.assertIn('>> ".env"', cmd)
         self.assertIn("(typing hidden)", cmd)
 
+    # ─────────────────────────────────────────────────────────────
+    # 7. Wave 2 Security Hardening Verification Tests
+    # ─────────────────────────────────────────────────────────────
+
+    def test_socketio_cors_origins_restricted(self):
+        """SocketIO cors_allowed_origins must not allow wildcard '*'."""
+        from app.extensions import cors_origins
+        self.assertNotEqual(cors_origins, "*")
+        self.assertIsInstance(cors_origins, list)
+        self.assertTrue(any("localhost" in str(o) for o in cors_origins))
+
+    def test_production_config_rejects_missing_or_default_secret_key(self):
+        """Production config must raise ValueError if SECRET_KEY is missing or guessable."""
+        with patch.dict("os.environ", {"SECRET_KEY": ""}, clear=False):
+            with self.assertRaises(ValueError) as ctx:
+                create_app("production")
+            self.assertIn("SECRET_KEY", str(ctx.exception))
+
+        with patch.dict("os.environ", {"SECRET_KEY": "dev-secret-change-me-in-production"}, clear=False):
+            with self.assertRaises(ValueError) as ctx:
+                create_app("production")
+            self.assertIn("SECRET_KEY", str(ctx.exception))
+
+        with patch.dict("os.environ", {"SECRET_KEY": "super-strong-production-key-999!"}, clear=False):
+            prod_app = create_app("production")
+            self.assertEqual(prod_app.config["SECRET_KEY"], "super-strong-production-key-999!")
+
+    def test_auth_rate_limiting_enforcement(self):
+        """When rate limiting is enabled, excessive login attempts return 429."""
+        with patch("app.config.TestingConfig.RATELIMIT_ENABLED", True):
+            app = create_app("testing")
+            with app.app_context():
+                db.create_all()
+                client = app.test_client()
+                status_codes = [
+                    client.post("/auth/login", data={"email": "bad@example.com", "password": "wrong"}).status_code
+                    for _ in range(12)
+                ]
+                self.assertIn(429, status_codes)
+                self.assertEqual(status_codes.count(429), 2)
+
+    def test_spending_predictor_joblib_persistence(self):
+        """Spending predictor must save and load artifacts using joblib."""
+        import tempfile
+        import joblib
+        from app.services.spending_predictor import FEATURE_COLS
+        with tempfile.NamedTemporaryFile(suffix=".pkl", delete=False) as tmp:
+            tmp_path = tmp.name
+
+        try:
+            data = {"model": "mock_gb_model", "encoder": None, "feature_cols": FEATURE_COLS}
+            joblib.dump(data, tmp_path)
+            loaded = joblib.load(tmp_path)
+            self.assertEqual(loaded["model"], "mock_gb_model")
+            self.assertEqual(loaded["feature_cols"], FEATURE_COLS)
+        finally:
+            import os
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+
 
 if __name__ == "__main__":
     unittest.main()

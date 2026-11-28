@@ -2,7 +2,7 @@ from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from . import auth_bp
 from .forms import LoginForm, RegisterForm
-from ..extensions import db, oauth
+from ..extensions import db, oauth, limiter
 from ..models.user import User
 from ..models.category import Category
 from ..models.tag import Tag
@@ -51,6 +51,7 @@ def _seed_defaults_for_user(user):
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard.index"))
@@ -77,6 +78,7 @@ def login():
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
 def register():
     if current_user.is_authenticated:
         return redirect(url_for("dashboard.index"))
@@ -109,6 +111,7 @@ def register():
 
 
 @auth_bp.route("/login/google")
+@limiter.limit("20 per minute")
 def google_login():
     try:
         google = oauth.create_client("google")
