@@ -7,11 +7,12 @@
 
 ## Current Position
 - **Milestone**: v2.1 (Complete & Audited)
-- **Status**: ✅ All 78 tests passing (100%), 0 blockers, 0 security vulnerabilities.
+- **Status**: ✅ All 82 tests passing (100%), 0 blockers, 0 security vulnerabilities.
 - **Audit & Hardening Commits**:
   - `11f47f8` (Wave 1: PgVector operator fix + RAG null guards)
   - `4aef433` (Wave 2: Security hardening: SocketIO CORS, strict prod SECRET_KEY, auth rate limiting, joblib persistence)
   - `d162727` (Wave 3: Cleanup: Server-side CSV import storage + test connection pool disposal)
+  - `fda7456` (Google OAuth: Always render OAuth buttons with official SVG, hardened callback & test coverage)
 - **Report**: Brain artifact `gsd-audit-and-testing-report.md`
 
 ## Completed Phases
