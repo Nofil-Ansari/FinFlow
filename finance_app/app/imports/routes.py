@@ -1,5 +1,7 @@
 import os
-from flask import render_template, redirect, url_for, flash, request, session
+import json
+import uuid
+from flask import render_template, redirect, url_for, flash, request, session, current_app
 from flask_login import login_required, current_user
 from . import imports_bp
 from .parser import parse_csv, clean_data
@@ -8,6 +10,47 @@ from ..models.transaction import Transaction
 from ..models.account import Account
 from ..models.category import Category
 from ..services.auto_categorizer import auto_categorize
+
+
+def _get_import_storage_path(import_id: str) -> str:
+    """Return isolated server-side JSON path for temporary import storage."""
+    folder = os.path.join(current_app.config.get("UPLOAD_FOLDER", "uploads"), "imports")
+    os.makedirs(folder, exist_ok=True)
+    safe_id = "".join(c for c in import_id if c.isalnum() or c in "-_")
+    return os.path.join(folder, f"{safe_id}.json")
+
+
+def _save_import_rows(import_id: str, rows: list) -> None:
+    """Persist parsed CSV rows server-side instead of bloating session cookies."""
+    path = _get_import_storage_path(import_id)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(rows, f)
+
+
+def _load_import_rows(import_id: str) -> list:
+    """Retrieve temporary parsed rows by import_id."""
+    if not import_id:
+        return []
+    path = _get_import_storage_path(import_id)
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+
+def _cleanup_import(import_id: str) -> None:
+    """Delete server-side temporary file."""
+    if not import_id:
+        return
+    path = _get_import_storage_path(import_id)
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
 
 
 @imports_bp.route("/", methods=["GET", "POST"])
@@ -36,10 +79,17 @@ def upload():
             flash("CSV file is empty.", "danger")
             return render_template("imports/upload.html", accounts=accounts)
 
-        # Store in session for preview
+        # Clean up any previous pending import for this session
+        old_import_id = session.get("import_id")
+        if old_import_id:
+            _cleanup_import(old_import_id)
+
+        # Store rows on server to prevent session cookie overflow (BUG-007)
+        import_id = str(uuid.uuid4())
+        _save_import_rows(import_id, rows)
+
+        session["import_id"] = import_id
         session["import_headers"] = headers
-        session["import_rows"] = rows[:100]  # Limit preview to 100 rows
-        session["import_all_rows"] = rows
         session["import_account_id"] = account_id
 
         return render_template(
@@ -57,7 +107,12 @@ def upload():
 @login_required
 def confirm():
     """Process mapped and cleaned data into transactions."""
-    rows = session.get("import_all_rows", [])
+    import_id = session.get("import_id")
+    rows = _load_import_rows(import_id)
+    # Backward compatibility fallback
+    if not rows:
+        rows = session.get("import_all_rows", [])
+
     account_id = session.get("import_account_id")
 
     if not rows or not account_id:
@@ -113,7 +168,11 @@ def confirm():
 
     db.session.commit()
 
-    # Clear session
+    # Clean up server-side import file and session state
+    if import_id:
+        _cleanup_import(import_id)
+
+    session.pop("import_id", None)
     session.pop("import_headers", None)
     session.pop("import_rows", None)
     session.pop("import_all_rows", None)

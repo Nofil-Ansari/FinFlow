@@ -56,6 +56,7 @@ class ApiHandlingTestCase(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.app_context.pop()
 
     # ─────────────────────────────────────────────────────────────
@@ -370,6 +371,29 @@ class ApiHandlingTestCase(unittest.TestCase):
             import os
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+
+    def test_csv_import_server_side_storage_and_cleanup(self):
+        """CSV import parsed data must be stored on server and cleaned up on completion."""
+        import os
+        from app.imports.routes import (
+            _save_import_rows,
+            _load_import_rows,
+            _cleanup_import,
+            _get_import_storage_path,
+        )
+        test_id = "test-uuid-98765"
+        dummy_rows = [["2026-03-01", "1500", "expense", "Groceries"]] * 50
+
+        _save_import_rows(test_id, dummy_rows)
+        path = _get_import_storage_path(test_id)
+        self.assertTrue(os.path.exists(path))
+
+        loaded = _load_import_rows(test_id)
+        self.assertEqual(len(loaded), 50)
+        self.assertEqual(loaded[0][3], "Groceries")
+
+        _cleanup_import(test_id)
+        self.assertFalse(os.path.exists(path))
 
 
 if __name__ == "__main__":
