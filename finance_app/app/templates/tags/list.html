@@ -9,7 +9,7 @@
     <form method="POST" action="{{ url_for('tags.add') }}" class="flex items-center gap-2 flex-wrap">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="name" class="form-control" placeholder="Tag name" required style="width:200px;">
-        <input type="color" name="color" value="#6366f1">
+        <input type="color" name="color" value="#c5a46d">
         <button type="submit" class="btn btn-primary btn-sm">+ Add Tag</button>
     </form>
 </div>

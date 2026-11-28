@@ -60,6 +60,25 @@ def create_app(config_name=None):
             return redirect(url_for("dashboard.index"))
         return redirect(url_for("auth.login"))
 
+    # Direct auth route aliases
+    @app.route("/login")
+    def login_redirect():
+        from flask import redirect, url_for
+
+        return redirect(url_for("auth.login"))
+
+    @app.route("/register")
+    def register_redirect():
+        from flask import redirect, url_for
+
+        return redirect(url_for("auth.register"))
+
+    @app.route("/logout")
+    def logout_redirect():
+        from flask import redirect, url_for
+
+        return redirect(url_for("auth.logout"))
+
     return app
 
 

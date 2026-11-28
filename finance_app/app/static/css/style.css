@@ -4,46 +4,49 @@
 
 /* ---------- CSS Variables / Tokens ---------- */
 :root {
-    /* Backgrounds */
-    --bg-primary: #0a0e1a;
-    --bg-secondary: #111827;
-    --bg-card: #1a1f2e;
-    --bg-card-hover: #1f2537;
-    --bg-input: #151b2b;
-    --bg-sidebar: #0f1523;
+    /* Backgrounds — Nova Finance Dark Navy & Slate */
+    --bg-primary: #101c2c;          /* Deep rich obsidian navy */
+    --bg-secondary: #0c1522;        /* Deepest ground base */
+    --bg-card: #1c3045;             /* Secondary slate navy for cards */
+    --bg-card-hover: #233b54;       /* Card hover state */
+    --bg-input: #0f1a28;            /* Input fields background */
+    --bg-sidebar: #0c1522;          /* Left sidebar navigation */
 
-    /* Accent Colors */
-    --accent-primary: #6366f1;
-    --accent-primary-hover: #818cf8;
-    --accent-secondary: #22d3ee;
-    --accent-gradient: linear-gradient(135deg, #6366f1, #8b5cf6);
+    /* Accent Colors — Refined Luxury Gold */
+    --accent-primary: #c5a46d;       /* Warm champagne gold */
+    --accent-primary-hover: #d8ba84; /* Brighter gold hover */
+    --accent-secondary: #e2ca9e;     /* Pale gold shimmer */
+    --accent-gradient: linear-gradient(135deg, #c5a46d 0%, #e2ca9e 100%);
+
+    /* Palette Highlight */
+    --color-cream: #f1e9da;          /* Warm cream alabaster */
 
     /* Semantic Colors */
     --color-success: #10b981;
-    --color-success-bg: rgba(16, 185, 129, 0.1);
+    --color-success-bg: rgba(16, 185, 129, 0.12);
     --color-danger: #ef4444;
-    --color-danger-bg: rgba(239, 68, 68, 0.1);
+    --color-danger-bg: rgba(239, 68, 68, 0.12);
     --color-warning: #f59e0b;
-    --color-warning-bg: rgba(245, 158, 11, 0.1);
-    --color-info: #3b82f6;
-    --color-info-bg: rgba(59, 130, 246, 0.1);
+    --color-warning-bg: rgba(245, 158, 11, 0.12);
+    --color-info: #38bdf8;
+    --color-info-bg: rgba(56, 189, 248, 0.12);
 
     /* Text */
-    --text-primary: #f9fafb;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    --text-inverse: #0a0e1a;
+    --text-primary: #ffffff;
+    --text-secondary: #c5d0dc;       /* Soft cool platinum */
+    --text-muted: #8496a9;           /* Slate muted text */
+    --text-inverse: #101c2c;         /* High-contrast dark text on gold */
 
     /* Borders */
-    --border-color: rgba(255, 255, 255, 0.06);
-    --border-color-hover: rgba(255, 255, 255, 0.12);
-    --border-accent: rgba(99, 102, 241, 0.3);
+    --border-color: rgba(197, 164, 109, 0.15);
+    --border-color-hover: rgba(197, 164, 109, 0.35);
+    --border-accent: rgba(197, 164, 109, 0.45);
 
     /* Shadows */
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.5);
-    --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+    --shadow-sm: 0 1px 3px rgba(12, 21, 34, 0.5);
+    --shadow-md: 0 4px 14px rgba(12, 21, 34, 0.6);
+    --shadow-lg: 0 10px 32px rgba(12, 21, 34, 0.7);
+    --shadow-glow: 0 0 24px rgba(197, 164, 109, 0.22);
 
     /* Layout */
     --sidebar-width: 260px;
@@ -145,7 +148,11 @@ a:hover {
 }
 
 .logo-icon {
-    font-size: 1.6rem;
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    display: inline-block;
+    vertical-align: middle;
 }
 
 .logo-text {
@@ -202,7 +209,7 @@ a:hover {
 
 .nav-item.active {
     color: var(--accent-primary-hover);
-    background: rgba(99, 102, 241, 0.1);
+    background: rgba(197, 164, 109, 0.12);
     border-left: 3px solid var(--accent-primary);
 }
 
@@ -571,14 +578,15 @@ tr:hover td {
 
 .btn-primary {
     background: var(--accent-gradient);
-    color: white;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    color: #101c2c;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(197, 164, 109, 0.25);
 }
 
 .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
-    color: white;
+    box-shadow: 0 4px 15px rgba(197, 164, 109, 0.35);
+    color: #0c1522;
 }
 
 .btn-secondary {
@@ -653,7 +661,7 @@ tr:hover td {
 .form-control:focus {
     outline: none;
     border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 0 0 3px rgba(197, 164, 109, 0.2);
 }
 
 .form-control::placeholder {
@@ -812,8 +820,8 @@ textarea.form-control {
     padding: 20px;
     background: var(--bg-primary);
     background-image:
-        radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 60%),
-        radial-gradient(ellipse at 80% 20%, rgba(34, 211, 238, 0.05) 0%, transparent 60%);
+        radial-gradient(ellipse at 20% 50%, rgba(197, 164, 109, 0.09) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(28, 48, 69, 0.55) 0%, transparent 60%);
 }
 
 .auth-card {
@@ -832,7 +840,11 @@ textarea.form-control {
 }
 
 .auth-logo .logo-icon {
-    font-size: 2.5rem;
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 12px auto;
 }
 
 .auth-logo .logo-text {
@@ -867,8 +879,8 @@ textarea.form-control {
 }
 
 .demo-helper-box {
-    background: rgba(99, 102, 241, 0.07);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    background: rgba(197, 164, 109, 0.08);
+    border: 1px solid rgba(197, 164, 109, 0.3);
     border-radius: var(--radius-sm);
     padding: 12px 14px;
     margin-bottom: 20px;
@@ -975,7 +987,9 @@ textarea.form-control {
     width: 48px;
     height: 48px;
     border-radius: var(--radius-sm);
-    background: rgba(99, 102, 241, 0.1);
+    background: rgba(197, 164, 109, 0.12);
+    color: var(--accent-primary);
+    border: 1px solid rgba(197, 164, 109, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;

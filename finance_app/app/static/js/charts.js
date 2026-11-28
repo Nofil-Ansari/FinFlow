@@ -15,10 +15,10 @@ const chartDefaults = {
             }
         },
         tooltip: {
-            backgroundColor: '#1a1f2e',
-            titleColor: '#f9fafb',
-            bodyColor: '#9ca3af',
-            borderColor: 'rgba(255,255,255,0.06)',
+            backgroundColor: '#1c3045',
+            titleColor: '#ffffff',
+            bodyColor: '#c5d0dc',
+            borderColor: 'rgba(197, 164, 109, 0.3)',
             borderWidth: 1,
             padding: 12,
             cornerRadius: 8,
@@ -28,12 +28,12 @@ const chartDefaults = {
     },
     scales: {
         x: {
-            grid: { color: 'rgba(255,255,255,0.04)' },
-            ticks: { color: '#6b7280', font: { family: 'Inter', size: 11 } },
+            grid: { color: 'rgba(197, 164, 109, 0.08)' },
+            ticks: { color: '#8496a9', font: { family: 'Inter', size: 11 } },
         },
         y: {
-            grid: { color: 'rgba(255,255,255,0.04)' },
-            ticks: { color: '#6b7280', font: { family: 'Inter', size: 11 } },
+            grid: { color: 'rgba(197, 164, 109, 0.08)' },
+            ticks: { color: '#8496a9', font: { family: 'Inter', size: 11 } },
         }
     }
 };
@@ -95,8 +95,8 @@ function initIncomeExpenseChart(canvasId, dataUrl) {
  */
 function initSpendingCategoryChart(canvasId, dataUrl) {
     const colors = [
-        '#6366f1', '#22d3ee', '#f59e0b', '#ef4444', '#10b981',
-        '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#06b6d4'
+        '#c5a46d', '#38bdf8', '#10b981', '#f59e0b', '#ef4444',
+        '#e2ca9e', '#64748b', '#14b8a6', '#f97316', '#a855f7'
     ];
 
     fetch(dataUrl)
@@ -112,7 +112,7 @@ function initSpendingCategoryChart(canvasId, dataUrl) {
                     datasets: [{
                         data: data.data,
                         backgroundColor: colors.slice(0, data.labels.length),
-                        borderColor: '#0a0e1a',
+                        borderColor: '#101c2c',
                         borderWidth: 3,
                         hoverOffset: 8,
                     }]
