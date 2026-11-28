@@ -926,13 +926,16 @@ textarea.form-control {
 }
 
 .btn-google {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     padding: 12px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
     font-weight: 500;
-    justify-content: center;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-google:hover {

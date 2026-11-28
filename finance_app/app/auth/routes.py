@@ -113,42 +113,60 @@ def register():
 @auth_bp.route("/login/google")
 @limiter.limit("20 per minute")
 def google_login():
+    mode = request.args.get("mode", "login")
+    fallback_endpoint = "auth.register" if mode == "register" else "auth.login"
     try:
         google = oauth.create_client("google")
         if google is None:
             flash(
-                "Google Sign-In is not configured. Use email login instead.", "warning"
+                "Google OAuth is not configured yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env, or use email instead.",
+                "warning",
             )
-            return redirect(url_for("auth.login"))
+            return redirect(url_for(fallback_endpoint))
         redirect_uri = url_for("auth.google_callback", _external=True)
         return google.authorize_redirect(redirect_uri)
     except Exception:
-        flash("Google Sign-In is not configured. Use email login instead.", "warning")
-        return redirect(url_for("auth.login"))
+        flash(
+            "Google OAuth is not configured yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env, or use email instead.",
+            "warning",
+        )
+        return redirect(url_for(fallback_endpoint))
 
 
 @auth_bp.route("/callback")
 def google_callback():
     try:
-        token = oauth.google.authorize_access_token()
+        google = oauth.create_client("google")
+        if google is None:
+            flash("Google OAuth is not configured.", "warning")
+            return redirect(url_for("auth.login"))
+
+        token = google.authorize_access_token()
         user_info = token.get("userinfo")
         if not user_info:
-            user_info = oauth.google.userinfo()
+            user_info = google.userinfo()
 
-        # Check if user already exists (by google_id or email)
-        user = User.query.filter_by(google_id=user_info["sub"]).first()
+        email = (user_info.get("email") or "").strip().lower() if user_info else ""
+        google_sub = user_info.get("sub") if user_info else None
+        if not email or not google_sub:
+            flash("Google sign-in failed: incomplete profile information.", "danger")
+            return redirect(url_for("auth.login"))
+
+        # Check if user already exists (by google_id or case-insensitive email)
+        user = User.query.filter_by(google_id=google_sub).first()
         if not user:
-            user = User.query.filter_by(email=user_info["email"]).first()
+            user = User.query.filter(db.func.lower(User.email) == email).first()
             if user:
                 # Link Google to existing account
-                user.google_id = user_info["sub"]
-                user.avatar_url = user_info.get("picture")
+                user.google_id = google_sub
+                if not user.avatar_url and user_info.get("picture"):
+                    user.avatar_url = user_info.get("picture")
             else:
                 # Create new user from Google profile
                 user = User(
-                    name=user_info.get("name", user_info["email"].split("@")[0]),
-                    email=user_info["email"],
-                    google_id=user_info["sub"],
+                    name=(user_info.get("name") or email.split("@")[0]).strip(),
+                    email=email,
+                    google_id=google_sub,
                     avatar_url=user_info.get("picture"),
                 )
                 db.session.add(user)
@@ -156,11 +174,12 @@ def google_callback():
                 _seed_defaults_for_user(user)
 
         db.session.commit()
-        login_user(user)
-        flash("Signed in with Google!", "success")
+        login_user(user, remember=True)
+        flash(f"Welcome, {user.display_name}! Signed in with Google.", "success")
         return redirect(url_for("dashboard.index"))
 
     except Exception as e:
+        db.session.rollback()
         flash(f"Google sign-in failed: {str(e)}", "danger")
         return redirect(url_for("auth.login"))
 

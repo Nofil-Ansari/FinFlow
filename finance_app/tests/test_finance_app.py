@@ -528,6 +528,74 @@ class FinanceFlowTestCase(unittest.TestCase):
         self.assertEqual(resp_csv.headers["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn(b"Salary", resp_csv.data)
 
+    # -------------------------------------------------------------
+    # 9. Google OAuth & Auth UI Tests
+    # -------------------------------------------------------------
+    def test_oauth_buttons_always_rendered_and_placeholder_updated(self):
+        resp_login = self.client.get("/auth/login")
+        self.assertEqual(resp_login.status_code, 200)
+        self.assertIn(b"Sign in with Google", resp_login.data)
+        self.assertIn(b"/auth/login/google?mode=login", resp_login.data)
+
+        resp_reg = self.client.get("/auth/register")
+        self.assertEqual(resp_reg.status_code, 200)
+        self.assertIn(b"Sign up with Google", resp_reg.data)
+        self.assertIn(b"/auth/login/google?mode=register", resp_reg.data)
+        self.assertIn(b"Nofil Ansari", resp_reg.data)
+        self.assertNotIn(b"Nofil Ahmed", resp_reg.data)
+
+    def test_google_oauth_unconfigured_redirect(self):
+        from unittest.mock import patch
+        with patch("app.auth.routes.oauth.create_client", return_value=None):
+            resp_login = self.client.get("/auth/login/google?mode=login", follow_redirects=True)
+            self.assertEqual(resp_login.status_code, 200)
+            self.assertIn(b"Google OAuth is not configured", resp_login.data)
+
+            resp_reg = self.client.get("/auth/login/google?mode=register", follow_redirects=True)
+            self.assertEqual(resp_reg.status_code, 200)
+            self.assertIn(b"Create Your Account", resp_reg.data)
+            self.assertIn(b"Google OAuth is not configured", resp_reg.data)
+
+    def test_google_oauth_callback_creates_and_logs_in_new_user(self):
+        from unittest.mock import MagicMock, patch
+        mock_google = MagicMock()
+        mock_google.authorize_access_token.return_value = {
+            "userinfo": {
+                "sub": "google-sub-999",
+                "email": "NewOAuth@Example.com",
+                "name": "Nofil Ansari",
+                "picture": "https://example.com/avatar.png",
+            }
+        }
+        with patch("app.auth.routes.oauth.create_client", return_value=mock_google):
+            resp = self.client.get("/auth/callback")
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn("/dashboard", resp.location)
+
+        created = User.query.filter_by(email="newoauth@example.com").first()
+        self.assertIsNotNone(created)
+        self.assertEqual(created.google_id, "google-sub-999")
+        self.assertEqual(created.name, "Nofil Ansari")
+        self.assertEqual(Account.query.filter_by(user_id=created.user_id).count(), 1)
+
+    def test_google_oauth_callback_links_existing_user_case_insensitive(self):
+        from unittest.mock import MagicMock, patch
+        mock_google = MagicMock()
+        mock_google.authorize_access_token.return_value = {
+            "userinfo": {
+                "sub": "google-sub-existing",
+                "email": "TEST@FINANCEFLOW.COM",
+                "name": "Test User",
+            }
+        }
+        with patch("app.auth.routes.oauth.create_client", return_value=mock_google):
+            resp = self.client.get("/auth/callback")
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn("/dashboard", resp.location)
+
+        updated = db.session.get(User, self.user.user_id)
+        self.assertEqual(updated.google_id, "google-sub-existing")
+
 
 if __name__ == "__main__":
     unittest.main()

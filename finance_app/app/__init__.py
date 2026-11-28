@@ -34,12 +34,21 @@ def create_app(config_name=None):
     socketio.init_app(app)
     limiter.init_app(app)
 
-    # Register Google OAuth
-    if app.config.get("GOOGLE_CLIENT_ID"):
+    # Register Google OAuth when valid credentials are present
+    client_id = (app.config.get("GOOGLE_CLIENT_ID") or "").strip()
+    client_secret = (app.config.get("GOOGLE_CLIENT_SECRET") or "").strip()
+    oauth_configured = bool(
+        client_id
+        and client_secret
+        and not client_id.startswith("your-")
+        and not client_secret.startswith("your-")
+    )
+    app.config["GOOGLE_OAUTH_ENABLED"] = oauth_configured
+    if oauth_configured:
         oauth.register(
             name="google",
-            client_id=app.config["GOOGLE_CLIENT_ID"],
-            client_secret=app.config["GOOGLE_CLIENT_SECRET"],
+            client_id=client_id,
+            client_secret=client_secret,
             server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
             client_kwargs={"scope": "openid email profile"},
         )
@@ -150,4 +159,5 @@ def _register_context_processors(app):
         return {
             "app_name": "FinanceFlow",
             "config": app.config,
+            "google_oauth_enabled": bool(app.config.get("GOOGLE_OAUTH_ENABLED")),
         }
