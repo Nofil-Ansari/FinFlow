@@ -3,13 +3,16 @@
 ## Active Milestone
 **Milestone**: v2.1 - Localized Financial RAG & Vector Intelligence Engine  
 **Active Branch**: main  
-**Last Updated**: 2026-11-20  
+**Last Updated**: 2026-11-29  
 
 ## Current Position
-- **Milestone**: v2.1 (Complete)
-- **Phase**: Phase 5: UI Citations, Verification & Benchmark Testing
-- **Status**: ✅ Complete — All must-haves verified in `.gsd/phases/05-rag/05-VERIFICATION.md`.
-- **Summary**: `.gsd/phases/05-rag/05-SUMMARY.md`
+- **Milestone**: v2.1 (Complete & Audited)
+- **Status**: ✅ All 78 tests passing (100%), 0 blockers, 0 security vulnerabilities.
+- **Audit & Hardening Commits**:
+  - `11f47f8` (Wave 1: PgVector operator fix + RAG null guards)
+  - `4aef433` (Wave 2: Security hardening: SocketIO CORS, strict prod SECRET_KEY, auth rate limiting, joblib persistence)
+  - `d162727` (Wave 3: Cleanup: Server-side CSV import storage + test connection pool disposal)
+- **Report**: Brain artifact `gsd-audit-and-testing-report.md`
 
 ## Completed Phases
 - [x] Phase 1: Knowledge Corpus Curation & Ingestion Pipeline (`.gsd/phases/01-rag/01-PLAN.md`)
