@@ -14,7 +14,7 @@
   - `d162727` (Wave 3: Cleanup: Server-side CSV import storage + test connection pool disposal)
   - `fda7456` (Google OAuth: Always render OAuth buttons with official SVG, hardened callback & test coverage)
   - `6fe7576` (Responsive UI: Multi-tier responsive design system, mobile drawer with backdrop overlay, iOS auto-zoom guards)
-  - `SMS / WhatsApp Webhook Alerts`: Dual-level warning (80%) and overspend (100%) budget alert notification dispatchers, channel payload formatters (WhatsApp, SMS, Slack, Discord, Generic), HMAC-SHA256 signatures, and management UI.
+  - `be1c4f8` (SMS / WhatsApp Webhook Alerts: Dual-level warning (80%) and overspend (100%) budget alert notification dispatchers, channel payload formatters (WhatsApp, SMS, Slack, Discord, Generic), HMAC-SHA256 signatures, and management UI)
 - **Report**: Brain artifact `gsd-audit-and-testing-report.md`
 
 ## Completed Phases
