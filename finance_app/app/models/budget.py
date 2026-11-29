@@ -15,6 +15,8 @@ class Budget(db.Model):
     month = db.Column(db.Date, nullable=False)
     alert_threshold = db.Column(db.Numeric(3, 2), default=0.80)
     alert_sent = db.Column(db.Boolean, default=False)
+    warning_alert_sent = db.Column(db.Boolean, default=False)
+    exceeded_alert_sent = db.Column(db.Boolean, default=False)
 
     def __repr__(self):
         return f"<Budget {self.budget_id}: {self.monthly_limit} for category {self.category_id}>"

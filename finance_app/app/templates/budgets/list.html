@@ -1,7 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Budgets — FinanceFlow{% endblock %}
 {% block page_title %}Budgets{% endblock %}
-{% block top_actions %}<a href="{{ url_for('budgets.add') }}" class="btn btn-primary btn-sm">+ Set Budget</a>{% endblock %}
+{% block top_actions %}
+<a href="{{ url_for('budgets.webhooks') }}" class="btn btn-secondary btn-sm">🔔 Webhook Alerts</a>
+<a href="{{ url_for('budgets.add') }}" class="btn btn-primary btn-sm">+ Set Budget</a>
+{% endblock %}
 
 {% block content %}
 <p class="text-muted mb-2">Budget status for {{ current_month.strftime('%B %Y') }}</p>

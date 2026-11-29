@@ -11,6 +11,7 @@ from .tag import Tag
 from .audit_log import AuditLog
 from .exchange_rate import ExchangeRate
 from .notification import Notification
+from .webhook_config import WebhookConfig
 from .financial_profile import FinancialProfile
 from .ai_chat import AiChatMessage
 
@@ -30,6 +31,7 @@ __all__ = [
     "AuditLog",
     "ExchangeRate",
     "Notification",
+    "WebhookConfig",
     "FinancialProfile",
     "AiChatMessage",
 ]

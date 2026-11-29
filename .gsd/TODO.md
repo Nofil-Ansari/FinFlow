@@ -3,7 +3,7 @@
 ## Pending Items
 - [x] Add PDF summary download for monthly financial health scores (Implemented in Phase 4 via ReportLab).
 - [x] Implement dark-mode toggle persistence across browser reloads `medium` — 2026-11-29
-- [ ] Add SMS/WhatsApp notification webhook for overspending alerts.
+- [x] Add SMS/WhatsApp notification webhook for overspending alerts `medium` — 2026-11-29
 - [x] Add OAuth for Google sign in & sign up `medium` — 2026-11-29
 - [x] add responsive UI so that the app could render perfectly on phone, tablets and laptops `medium` — 2026-11-29
 

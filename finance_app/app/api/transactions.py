@@ -3,6 +3,7 @@ from flask_login import login_required, current_user
 from . import api_bp
 from ..extensions import db
 from ..models.transaction import Transaction
+from ..services.budget import check_and_alert
 
 
 @api_bp.route("/transactions")
@@ -69,6 +70,9 @@ def create_transaction():
     )
     db.session.add(txn)
     db.session.commit()
+
+    if txn.transaction_type == "expense" and txn.category_id:
+        check_and_alert(current_user.user_id, txn.category_id, txn.transaction_date)
 
     return jsonify({"id": txn.transaction_id, "message": "Created"}), 201
 

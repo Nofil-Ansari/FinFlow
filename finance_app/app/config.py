@@ -28,6 +28,11 @@ class Config:
     # Groq LLM API
     GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
+    # SMS / WhatsApp / Webhook Alerts
+    WEBHOOK_NOTIFICATION_URL = os.getenv("WEBHOOK_NOTIFICATION_URL")
+    WHATSAPP_WEBHOOK_URL = os.getenv("WHATSAPP_WEBHOOK_URL")
+    SMS_WEBHOOK_URL = os.getenv("SMS_WEBHOOK_URL")
+
     # Upload
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB max upload
     UPLOAD_FOLDER = os.path.join(

@@ -10,6 +10,7 @@ from ..models.transaction import Transaction
 from ..models.account import Account
 from ..models.category import Category
 from ..services.auto_categorizer import auto_categorize
+from ..services.budget import check_and_alert
 
 
 def _get_import_storage_path(import_id: str) -> str:
@@ -167,6 +168,20 @@ def confirm():
         count += 1
 
     db.session.commit()
+
+    # Trigger budget threshold & webhook alert checks for imported expense categories
+    checked_categories = set()
+    for record in cleaned:
+        if record.get("type") == "expense":
+            desc = record.get("description", "")
+            suggested_cat = auto_categorize(desc)
+            cat_id = user_categories.get(suggested_cat)
+            if cat_id and (cat_id, record["date"].month, record["date"].year) not in checked_categories:
+                checked_categories.add((cat_id, record["date"].month, record["date"].year))
+                try:
+                    check_and_alert(current_user.user_id, cat_id, record["date"])
+                except Exception:
+                    pass
 
     # Clean up server-side import file and session state
     if import_id:

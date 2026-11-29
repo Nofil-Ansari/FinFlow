@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}SMS & WhatsApp Webhook Alerts — FinanceFlow{% endblock %}
+{% block page_title %}🔔 SMS & WhatsApp Webhook Alerts{% endblock %}
+
+{% block top_actions %}
+<a href="{{ url_for('budgets.index') }}" class="btn btn-secondary btn-sm">← Back to Budgets</a>
+{% endblock %}
+
+{% block content %}
+<!-- Info Banner -->
+<div class="card mb-3" style="border-left: 4px solid var(--accent-primary); background: linear-gradient(90deg, rgba(197,164,109,0.08), transparent);">
+    <div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
+        <span style="font-size: 2rem;">📲</span>
+        <div style="flex: 1; min-width: 260px;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 4px;">Real-Time Budget Overspend Alerts</h3>
+            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0;">
+                Configure real-time dispatchers for <strong>WhatsApp Business API</strong>, <strong>SMS Gateways (Twilio / HTTP SMS)</strong>, 
+                <strong>Slack</strong>, <strong>Discord</strong>, or <strong>custom webhooks (Zapier, n8n, Make)</strong>. 
+                FinanceFlow automatically alerts your recipients the moment spending crosses your 80% warning threshold or exceeds your monthly limit.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Channel Metrics -->
+<div class="kpi-grid mb-3">
+    <div class="kpi-card">
+        <div class="kpi-icon">📱</div>
+        <div class="kpi-label">WhatsApp Dispatchers</div>
+        <div class="kpi-value text-success">
+            {{ webhooks | selectattr('channel_type', 'equalto', 'whatsapp') | selectattr('is_active') | list | length }} Active
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon">💬</div>
+        <div class="kpi-label">SMS Gateways</div>
+        <div class="kpi-value text-info">
+            {{ webhooks | selectattr('channel_type', 'equalto', 'sms') | selectattr('is_active') | list | length }} Active
+        </div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-icon">🔗</div>
+        <div class="kpi-label">Custom Webhooks</div>
+        <div class="kpi-value" style="color: var(--accent-primary);">
+            {{ webhooks | rejectattr('channel_type', 'in', ['whatsapp', 'sms']) | selectattr('is_active') | list | length }} Active
+        </div>
+    </div>
+</div>
+
+<!-- Active Webhooks Section -->
+<div class="card mb-3">
+    <div class="card-header">
+        <h3 class="card-title">Configured Notification Dispatchers</h3>
+    </div>
+
+    {% if webhooks %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Channel</th>
+                    <th>Name & Destination</th>
+                    <th>Triggers</th>
+                    <th>Delivery Status</th>
+                    <th>State</th>
+                    <th style="text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for wh in webhooks %}
+                <tr>
+                    <td>
+                        {% if wh.channel_type == 'whatsapp' %}
+                        <span class="badge" style="background: rgba(37,211,102,0.18); color: #25d366; border: 1px solid rgba(37,211,102,0.3);">
+                            📱 WhatsApp
+                        </span>
+                        {% elif wh.channel_type == 'sms' %}
+                        <span class="badge" style="background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3);">
+                            💬 SMS
+                        </span>
+                        {% elif wh.channel_type == 'slack' %}
+                        <span class="badge" style="background: rgba(234,179,8,0.15); color: #eab308; border: 1px solid rgba(234,179,8,0.3);">
+                            💼 Slack
+                        </span>
+                        {% elif wh.channel_type == 'discord' %}
+                        <span class="badge" style="background: rgba(99,102,241,0.15); color: #818cf8; border: 1px solid rgba(99,102,241,0.3);">
+                            🎮 Discord
+                        </span>
+                        {% else %}
+                        <span class="badge badge-active">🔗 Generic</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="font-bold">{{ wh.name }}</div>
+                        <div class="text-muted font-mono" style="font-size: 0.78rem; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ wh.url }}">
+                            {{ wh.url }}
+                        </div>
+                        {% if wh.phone_number %}
+                        <div style="font-size: 0.75rem; color: var(--accent-primary); margin-top: 2px;">
+                            📞 {{ wh.phone_number }}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                            {% if wh.alert_on_warning %}
+                            <span class="badge badge-warning" style="font-size: 0.68rem;" title="Dispatches when spending >= 80% of budget">80% Warning</span>
+                            {% endif %}
+                            {% if wh.alert_on_exceeded %}
+                            <span class="badge badge-expense" style="font-size: 0.68rem;" title="Dispatches when spending >= 100% of budget">100% Exceeded</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if wh.last_status_code %}
+                            {% if wh.last_status_code >= 200 and wh.last_status_code < 300 %}
+                            <span class="text-success font-bold" style="font-size: 0.8rem;">
+                                ● {{ wh.last_status_code }} OK
+                            </span>
+                            {% else %}
+                            <span class="text-danger font-bold" style="font-size: 0.8rem;" title="{{ wh.last_error }}">
+                                ✕ Error ({{ wh.last_status_code }})
+                            </span>
+                            {% endif %}
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                {{ wh.last_dispatched_at.strftime('%b %d, %H:%M') if wh.last_dispatched_at else '—' }}
+                            </div>
+                        {% else %}
+                        <span class="text-muted" style="font-size: 0.8rem;">Not dispatched yet</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('budgets.toggle_webhook', config_id=wh.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {% if wh.is_active %}btn-success{% else %}btn-secondary{% endif %}" style="padding: 4px 10px; font-size: 0.75rem;">
+                                {{ 'Active' if wh.is_active else 'Paused' }}
+                            </button>
+                        </form>
+                    </td>
+                    <td style="text-align: right;">
+                        <div style="display: inline-flex; gap: 6px; align-items: center;">
+                            <form method="POST" action="{{ url_for('budgets.test_webhook', config_id=wh.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-secondary btn-sm" title="Send a verification test payload to this endpoint">
+                                    ⚡ Test
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('budgets.delete_webhook', config_id=wh.id) }}" class="inline-form" data-confirm="Delete this webhook dispatcher?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Delete dispatcher">
+                                    🗑️
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 30px;">
+        <div class="empty-state-icon">🔔</div>
+        <div class="empty-state-text">No webhook dispatchers configured yet</div>
+        <p class="text-muted" style="font-size: 0.85rem; max-width: 440px; margin: 4px auto 16px;">
+            Add a WhatsApp gateway, SMS endpoint, or custom webhook below to start receiving real-time budget threshold alerts.
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add New Webhook Dispatcher -->
+<div class="card form-card">
+    <div class="card-header">
+        <h3 class="card-title">+ Add New Notification Dispatcher</h3>
+    </div>
+
+    <form method="POST" action="{{ url_for('budgets.webhooks') }}">
+        {{ form.hidden_tag() }}
+
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="name">{{ form.name.label.text }}</label>
+                {{ form.name(class="form-control", id="name") }}
+                {% for error in form.name.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label for="channel_type">{{ form.channel_type.label.text }}</label>
+                {{ form.channel_type(class="form-control", id="channel_type") }}
+                {% for error in form.channel_type.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="url">{{ form.url.label.text }}</label>
+            {{ form.url(class="form-control", id="url") }}
+            <small class="text-muted" style="display:block;margin-top:4px;font-size:0.78rem;">
+                Endpoint receiving POST JSON alerts (e.g. your WhatsApp bot webhook, Twilio SMS proxy, or Zapier catch hook).
+            </small>
+            {% for error in form.url.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="phone_number">{{ form.phone_number.label.text }}</label>
+                {{ form.phone_number(class="form-control", id="phone_number") }}
+                <small class="text-muted" style="display:block;margin-top:4px;font-size:0.78rem;">
+                    Target phone number for WhatsApp / SMS gateways.
+                </small>
+                {% for error in form.phone_number.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label for="secret_token">{{ form.secret_token.label.text }}</label>
+                {{ form.secret_token(class="form-control", id="secret_token", type="password") }}
+                <small class="text-muted" style="display:block;margin-top:4px;font-size:0.78rem;">
+                    Generates HMAC-SHA256 signature in <code>X-FinanceFlow-Signature</code> header.
+                </small>
+                {% for error in form.secret_token.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 20px;">
+            <div class="font-bold mb-1" style="font-size: 0.88rem;">Trigger Thresholds</div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem;">
+                    {{ form.alert_on_warning() }}
+                    <span>⚠️ Warning (80% of monthly budget reached)</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem;">
+                    {{ form.alert_on_exceeded() }}
+                    <span>🚨 Exceeded (100% of monthly budget exceeded)</span>
+                </label>
+            </div>
+        </div>
+
+        {{ form.submit(class="btn btn-primary", style="width: 100%; justify-content: center;") }}
+    </form>
+</div>
+{% endblock %}

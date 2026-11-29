@@ -32,6 +32,9 @@ class User(UserMixin, db.Model):
     categories = db.relationship("Category", backref="user", lazy="dynamic")
     tags = db.relationship("Tag", backref="user", lazy="dynamic")
     notifications = db.relationship("Notification", backref="user", lazy="dynamic")
+    webhook_configs = db.relationship(
+        "WebhookConfig", backref="user", lazy="dynamic", cascade="all, delete-orphan"
+    )
 
     # AI Advisor relationships
     financial_profile = db.relationship(
