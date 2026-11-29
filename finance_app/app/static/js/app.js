@@ -1,40 +1,96 @@
 /**
  * FinanceFlow — Global Application JavaScript
+ * Responsive Navigation, Drawer, Alerts & Confirmation Handlers
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Sidebar toggle (desktop collapse)
     const sidebar = document.getElementById('sidebar');
     const sidebarToggle = document.getElementById('sidebarToggle');
     const mobileToggle = document.getElementById('mobileToggle');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const mobileSidebarClose = document.getElementById('mobileSidebarClose');
 
-    if (sidebarToggle) {
+    // Helper functions for mobile drawer
+    const openMobileSidebar = () => {
+        if (!sidebar) return;
+        sidebar.classList.add('mobile-open');
+        if (sidebarBackdrop) sidebarBackdrop.classList.add('active');
+        document.body.classList.add('sidebar-locked');
+    };
+
+    const closeMobileSidebar = () => {
+        if (!sidebar) return;
+        sidebar.classList.remove('mobile-open');
+        if (sidebarBackdrop) sidebarBackdrop.classList.remove('active');
+        document.body.classList.remove('sidebar-locked');
+    };
+
+    // Desktop sidebar collapse toggle
+    if (sidebarToggle && sidebar) {
         sidebarToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
-            localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+            if (window.innerWidth > 768) {
+                sidebar.classList.toggle('collapsed');
+                localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+            }
         });
 
-        // Restore state
-        if (localStorage.getItem('sidebarCollapsed') === 'true') {
+        // Restore collapsed state only on desktop viewports
+        if (window.innerWidth > 768 && localStorage.getItem('sidebarCollapsed') === 'true') {
             sidebar.classList.add('collapsed');
         }
     }
 
-    // Mobile sidebar toggle
+    // Mobile sidebar toggle button
     if (mobileToggle) {
-        mobileToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('mobile-open');
-        });
-
-        // Close on overlay click
-        document.addEventListener('click', (e) => {
-            if (sidebar.classList.contains('mobile-open') &&
-                !sidebar.contains(e.target) &&
-                e.target !== mobileToggle) {
-                sidebar.classList.remove('mobile-open');
+        mobileToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (sidebar && sidebar.classList.contains('mobile-open')) {
+                closeMobileSidebar();
+            } else {
+                openMobileSidebar();
             }
         });
     }
+
+    // Close on backdrop click
+    if (sidebarBackdrop) {
+        sidebarBackdrop.addEventListener('click', () => {
+            closeMobileSidebar();
+        });
+    }
+
+    // Close on mobile close button click
+    if (mobileSidebarClose) {
+        mobileSidebarClose.addEventListener('click', () => {
+            closeMobileSidebar();
+        });
+    }
+
+    // Close drawer when clicking any navigation link on mobile
+    if (sidebar) {
+        const navLinks = sidebar.querySelectorAll('.sidebar-nav .nav-item');
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 768) {
+                    closeMobileSidebar();
+                }
+            });
+        });
+    }
+
+    // Close drawer on Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('mobile-open')) {
+            closeMobileSidebar();
+        }
+    });
+
+    // Window resize handler: reset mobile states if viewport exceeds tablet breakpoint
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768 && sidebar && sidebar.classList.contains('mobile-open')) {
+            closeMobileSidebar();
+        }
+    });
 
     // Auto-dismiss flash messages after 5 seconds
     document.querySelectorAll('.flash').forEach(flash => {

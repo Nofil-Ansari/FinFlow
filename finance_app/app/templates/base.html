@@ -16,6 +16,9 @@
 <body>
     {% if current_user.is_authenticated %}
     <div class="app-layout">
+        <!-- Sidebar Backdrop for mobile drawer -->
+        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
@@ -23,9 +26,10 @@
                     <img src="{{ url_for('static', filename='img/monogram.png') }}" class="logo-icon" alt="Finflow">
                     <span class="logo-text">Finflow</span>
                 </div>
-                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                <button class="sidebar-toggle desktop-toggle" id="sidebarToggle" aria-label="Toggle sidebar collapse">
                     <span class="toggle-icon">☰</span>
                 </button>
+                <button class="mobile-sidebar-close" id="mobileSidebarClose" aria-label="Close navigation">✕</button>
             </div>
 
             <nav class="sidebar-nav">

@@ -5,7 +5,7 @@
 - [ ] Implement dark-mode toggle persistence across browser reloads.
 - [ ] Add SMS/WhatsApp notification webhook for overspending alerts.
 - [x] Add OAuth for Google sign in & sign up `medium` — 2026-11-29
-- [ ] add responsive UI so that the app could render perfectly on phone, tablets and laptops `medium` — 2026-11-04
+- [x] add responsive UI so that the app could render perfectly on phone, tablets and laptops `medium` — 2026-11-29
 
 ## Completed
 - [x] Core ledger with transaction categories and accounts.

@@ -34,8 +34,10 @@
     <input type="date" name="date_from" class="form-control" value="{{ request.args.get('date_from','') }}" placeholder="From">
     <input type="date" name="date_to" class="form-control" value="{{ request.args.get('date_to','') }}" placeholder="To">
     <input type="text" name="search" class="form-control" value="{{ request.args.get('search','') }}" placeholder="Search description...">
-    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
-    <a href="{{ url_for('transactions.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+    <div class="filters-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{{ url_for('transactions.index') }}" class="btn btn-secondary btn-sm">Clear</a>
+    </div>
 </form>
 
 <!-- Transactions Table -->

@@ -503,6 +503,81 @@
         border-left: 2px solid rgba(99, 102, 241, 0.3);
         padding-left: 8px;
     }
+
+    /* ── Responsive Rules for AI Financial Advisor ─────────────────── */
+    @media (max-width: 1024px) {
+        .ai-hero {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .ai-grid-2 {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .health-score-card {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 20px 16px;
+            gap: 18px;
+        }
+
+        .health-metrics {
+            width: 100%;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .alert-cards {
+            grid-template-columns: 1fr;
+        }
+
+        .card-header {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chat-msg .bubble {
+            max-width: 88%;
+            font-size: 0.88rem;
+        }
+
+        .modal-card-custom {
+            padding: 20px 16px;
+            max-width: calc(100vw - 28px);
+        }
+    }
+
+    @media (max-width: 480px) {
+        .health-metrics {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-actions {
+            flex-direction: column;
+        }
+
+        .quick-chips {
+            gap: 6px;
+        }
+
+        .chip {
+            font-size: 0.75rem;
+            padding: 5px 10px;
+        }
+
+        .chat-input-row {
+            gap: 8px;
+        }
+
+        .chat-input-row input {
+            font-size: 16px; /* Prevents auto-zoom in mobile Safari */
+        }
+    }
 </style>
 {% endblock %}
 

@@ -8,6 +8,7 @@
     --bg-primary: #101c2c;          /* Deep rich obsidian navy */
     --bg-secondary: #0c1522;        /* Deepest ground base */
     --bg-card: #1c3045;             /* Secondary slate navy for cards */
+    --card-bg: #1c3045;             /* Design system alias for --bg-card */
     --bg-card-hover: #233b54;       /* Card hover state */
     --bg-input: #0f1a28;            /* Input fields background */
     --bg-sidebar: #0c1522;          /* Left sidebar navigation */
@@ -267,7 +268,7 @@ a:hover {
     background: var(--color-danger-bg) !important;
 }
 
-/* Sidebar collapsed */
+/* Sidebar collapsed (Desktop) */
 .sidebar.collapsed {
     width: var(--sidebar-collapsed);
 }
@@ -278,8 +279,67 @@ a:hover {
     display: none;
 }
 
+.sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 12px 0;
+}
+
+.sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding: 20px 8px;
+}
+
+.sidebar.collapsed .user-info {
+    justify-content: center;
+    padding: 10px 0;
+}
+
 .sidebar.collapsed + .main-content {
     margin-left: var(--sidebar-collapsed);
+}
+
+/* ---------- Mobile Sidebar Drawer & Backdrop ---------- */
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 14, 23, 0.78);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 99;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition-base), visibility var(--transition-base);
+}
+
+.sidebar-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+body.sidebar-locked {
+    overflow: hidden;
+}
+
+.mobile-sidebar-close {
+    display: none;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 1.15rem;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    line-height: 1;
+}
+
+.mobile-sidebar-close:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.12);
+    border-color: var(--border-color-hover);
 }
 
 /* ---------- Top Bar ---------- */
@@ -298,11 +358,22 @@ a:hover {
 
 .mobile-toggle {
     display: none;
-    background: none;
-    border: none;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
     color: var(--text-primary);
-    font-size: 1.4rem;
+    font-size: 1.25rem;
     cursor: pointer;
+    min-width: 42px;
+    min-height: 42px;
+    border-radius: var(--radius-sm);
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+}
+
+.mobile-toggle:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--border-color-hover);
 }
 
 .page-title {
@@ -483,9 +554,29 @@ a:hover {
 /* ---------- Tables ---------- */
 .table-container {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-color);
     background: var(--bg-card);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(197, 164, 109, 0.3) var(--bg-card);
+}
+
+.table-container::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-container::-webkit-scrollbar-track {
+    background: var(--bg-card);
+}
+
+.table-container::-webkit-scrollbar-thumb {
+    background: rgba(197, 164, 109, 0.3);
+    border-radius: 3px;
+}
+
+.table-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(197, 164, 109, 0.5);
 }
 
 table {
@@ -765,6 +856,12 @@ textarea.form-control {
 
 .filters-bar input[type="date"] {
     width: 160px;
+}
+
+.filters-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
 }
 
 /* ---------- Tags ---------- */
@@ -1118,59 +1215,426 @@ input[type="color"] {
     padding: 2px;
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1024px) {
-    .grid-2 { grid-template-columns: 1fr; }
-    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+/* ---------- Modern Responsive System & Component Utilities ---------- */
+
+/* AI Insights Banner */
+.ai-insights-card {
+    margin-bottom: 20px;
+    border-left: 4px solid #8b5cf6;
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.07), transparent);
 }
 
+.ai-insights-grid {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 0 8px 0;
+}
+
+.ai-insight-pill {
+    flex: 1;
+    min-width: 220px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 12px;
+    transition: all var(--transition-fast);
+}
+
+.ai-insight-pill:hover {
+    border-color: rgba(197, 164, 109, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Reports Hub Responsive Components */
+.reports-hub {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.reports-top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-card);
+    padding: 18px 24px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-color);
+    gap: 16px;
+}
+
+.reports-export-toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.leakage-banner {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    color: #ffffff;
+    padding: 24px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.leakage-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   BREAKPOINT 1: Large Desktop & Ultra-Wide Displays (>= 1440px)
+   ────────────────────────────────────────────────────────────────── */
+@media (min-width: 1440px) {
+    .content-area {
+        max-width: 1680px;
+        margin: 0 auto;
+        width: 100%;
+    }
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   BREAKPOINT 2: Desktop & Laptops (1025px - 1280px)
+   ────────────────────────────────────────────────────────────────── */
+@media (max-width: 1280px) {
+    .content-area {
+        padding: 20px 24px;
+    }
+
+    .kpi-grid {
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 16px;
+    }
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   BREAKPOINT 3: Tablets Landscape & Small Laptops (769px - 1024px)
+   ────────────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .content-area {
+        padding: 18px 20px;
+    }
+
+    .top-bar {
+        padding: 0 20px;
+    }
+
+    .chart-card canvas {
+        max-height: 260px;
+    }
+
+    .filters-bar {
+        gap: 10px;
+    }
+
+    .filters-bar .form-control {
+        min-width: 130px;
+    }
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   BREAKPOINT 4: Tablets Portrait & Mobile Devices (<= 768px)
+   ────────────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
+    /* Mobile Off-canvas Drawer Navigation */
     .sidebar {
         transform: translateX(-100%);
+        width: min(280px, 82vw);
+        box-shadow: none;
+        z-index: 100;
     }
 
     .sidebar.mobile-open {
         transform: translateX(0);
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.85);
+    }
+
+    .desktop-toggle {
+        display: none !important;
+    }
+
+    .mobile-sidebar-close {
+        display: inline-flex !important;
     }
 
     .main-content {
-        margin-left: 0;
+        margin-left: 0 !important;
     }
 
     .mobile-toggle {
-        display: block;
+        display: inline-flex !important;
     }
 
-    .content-area {
-        padding: 16px;
-    }
-
+    /* Top Bar Header */
     .top-bar {
+        height: 58px;
         padding: 0 16px;
+        gap: 10px;
     }
 
+    .page-title {
+        font-size: 1.1rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .top-bar-actions {
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .top-bar-actions .btn-sm {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+    }
+
+    /* Main Content Area */
+    .content-area {
+        padding: 14px 16px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* KPI Cards on Mobile */
     .kpi-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
+        gap: 10px;
+        margin-bottom: 20px;
     }
 
-    .grid-3 { grid-template-columns: 1fr; }
+    .kpi-card {
+        padding: 16px 14px;
+    }
 
+    .kpi-icon {
+        font-size: 1.25rem;
+        margin-bottom: 6px;
+    }
+
+    .kpi-label {
+        font-size: 0.72rem;
+        letter-spacing: 0.3px;
+    }
+
+    .kpi-value {
+        font-size: 1.35rem;
+    }
+
+    /* Grid Layouts Stacked */
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    /* Cards & Containers */
+    .card {
+        padding: 18px 16px;
+    }
+
+    .card-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .chart-card {
+        padding: 18px 16px;
+    }
+
+    .chart-card canvas {
+        max-height: 230px;
+    }
+
+    /* Filter Bar Full Width */
     .filters-bar {
         flex-direction: column;
+        align-items: stretch;
+        padding: 14px;
+        gap: 10px;
     }
 
     .filters-bar .form-control {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .filters-bar input[type="date"] {
+        width: 100% !important;
+    }
+
+    .filters-actions {
+        width: 100%;
+        display: flex;
+        gap: 8px;
+    }
+
+    .filters-actions .btn {
+        flex: 1;
+        justify-content: center;
+        text-align: center;
+    }
+
+    /* Form Controls: prevent iOS auto-zoom */
+    .form-control {
+        font-size: 16px;
+        min-height: 42px;
+    }
+
+    .form-card {
+        padding: 20px 16px;
         width: 100%;
     }
 
+    /* Tables Mobile Formatting */
+    .table-container {
+        border-radius: var(--radius-sm);
+        margin: 0 -4px;
+    }
+
+    th, td {
+        padding: 10px 12px;
+        font-size: 0.84rem;
+    }
+
+    .badge {
+        padding: 2px 7px;
+        font-size: 0.7rem;
+    }
+
+    /* Reports Toolbar */
+    .reports-top-bar {
+        padding: 14px 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .reports-export-toolbar {
+        width: 100%;
+        display: flex;
+        gap: 8px;
+    }
+
+    .reports-export-toolbar .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.8rem !important;
+        padding: 8px 10px !important;
+    }
+
+    .leakage-banner {
+        padding: 18px 16px;
+    }
+
+    .leakage-stat-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    /* Auth Cards */
     .auth-card {
-        padding: 24px;
+        padding: 24px 18px;
+        max-width: 100%;
+    }
+
+    /* Account cards */
+    .account-card {
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .account-icon {
+        width: 42px;
+        height: 42px;
+        font-size: 1.25rem;
+    }
+
+    .account-balance {
+        font-size: 1.1rem;
+    }
+
+    /* Flash Messages */
+    .flash-container {
+        padding: 12px 16px 0;
     }
 }
 
+/* ──────────────────────────────────────────────────────────────────
+   BREAKPOINT 5: Mobile Phones (<= 480px)
+   ────────────────────────────────────────────────────────────────── */
 @media (max-width: 480px) {
+    .top-bar {
+        padding: 0 12px;
+        gap: 8px;
+    }
+
+    .page-title {
+        font-size: 1.05rem;
+    }
+
+    .top-bar-actions .btn-sm {
+        padding: 5px 8px;
+        font-size: 0.74rem;
+    }
+
     .kpi-grid {
         grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ai-insights-grid {
+        flex-direction: column;
+    }
+
+    .ai-insight-pill {
+        min-width: 100%;
+    }
+
+    .goal-amounts {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .auth-layout {
+        padding: 12px;
+    }
+
+    .btn {
+        padding: 10px 14px;
+    }
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   BREAKPOINT 6: Ultra-Compact Mobile Screens (<= 360px)
+   ────────────────────────────────────────────────────────────────── */
+@media (max-width: 360px) {
+    .content-area {
+        padding: 10px 12px;
+    }
+
+    .top-bar-actions {
+        display: none; /* Hide top bar action buttons on ultra-narrow screens in favor of in-page actions */
+    }
+
+    .kpi-value {
+        font-size: 1.2rem;
+    }
+
+    .card {
+        padding: 14px 12px;
     }
 }
