@@ -11,6 +11,21 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon.png') }}">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Anti-FOUC Theme Initialization Script -->
+    <script>
+        (function() {
+            try {
+                var storedTheme = localStorage.getItem('finflow_theme');
+                var theme = storedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                document.documentElement.setAttribute('data-theme', theme);
+                if (theme === 'light') {
+                    document.documentElement.classList.add('light-theme');
+                } else {
+                    document.documentElement.classList.remove('light-theme');
+                }
+            } catch (e) {}
+        })();
+    </script>
     {% block head %}{% endblock %}
 </head>
 <body>
@@ -89,6 +104,10 @@
                 <button class="mobile-toggle" id="mobileToggle" aria-label="Open menu">☰</button>
                 <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
                 <div class="top-bar-actions">
+                    <button class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle color theme" title="Toggle color theme">
+                        <span class="theme-toggle-icon theme-toggle-sun">☀️</span>
+                        <span class="theme-toggle-icon theme-toggle-moon">🌙</span>
+                    </button>
                     {% block top_actions %}{% endblock %}
                 </div>
             </header>
@@ -114,6 +133,12 @@
     </div>
     {% else %}
     <div class="auth-layout">
+        <div class="auth-theme-toggle">
+            <button class="theme-toggle-btn" id="authThemeToggleBtn" aria-label="Toggle color theme" title="Toggle color theme">
+                <span class="theme-toggle-icon theme-toggle-sun">☀️</span>
+                <span class="theme-toggle-icon theme-toggle-moon">🌙</span>
+            </button>
+        </div>
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
         <div class="flash-container">

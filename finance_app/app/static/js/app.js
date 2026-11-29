@@ -109,4 +109,63 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // ---------- Theme Switching & Persistence ----------
+    const initThemeToggle = () => {
+        const toggleBtns = document.querySelectorAll('#themeToggleBtn, #authThemeToggleBtn');
+        if (!toggleBtns.length) return;
+
+        const getCurrentTheme = () => document.documentElement.getAttribute('data-theme') || 'dark';
+
+        const applyTheme = (theme) => {
+            document.documentElement.setAttribute('data-theme', theme);
+            if (theme === 'light') {
+                document.documentElement.classList.add('light-theme');
+            } else {
+                document.documentElement.classList.remove('light-theme');
+            }
+
+            try {
+                localStorage.setItem('finflow_theme', theme);
+                document.cookie = `finflow_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
+            } catch (e) {
+                console.warn('Theme storage unavailable:', e);
+            }
+
+            toggleBtns.forEach(btn => {
+                const label = theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+                btn.setAttribute('aria-label', label);
+                btn.setAttribute('title', label);
+            });
+
+            // Dispatch global event for Chart.js and UI widgets
+            window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+        };
+
+        // Initialize button labels
+        const initialTheme = getCurrentTheme();
+        toggleBtns.forEach(btn => {
+            const label = initialTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const nextTheme = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+                applyTheme(nextTheme);
+            });
+        });
+
+        // Listen for system theme changes if user hasn't explicitly set a preference
+        try {
+            const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
+            mediaQuery.addEventListener('change', (e) => {
+                if (!localStorage.getItem('finflow_theme')) {
+                    applyTheme(e.matches ? 'light' : 'dark');
+                }
+            });
+        } catch (e) {}
+    };
+
+    initThemeToggle();
 });

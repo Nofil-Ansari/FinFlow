@@ -138,3 +138,43 @@ function initSpendingCategoryChart(canvasId, dataUrl) {
             });
         });
 }
+
+// Sync Chart.js defaults and active charts on theme changes
+window.addEventListener('themechange', (e) => {
+    const isLight = e.detail && e.detail.theme === 'light';
+    const textColor = isLight ? '#3b4e63' : '#8496a9';
+    const gridColor = isLight ? 'rgba(16, 28, 44, 0.08)' : 'rgba(197, 164, 109, 0.08)';
+    const tooltipBg = isLight ? '#ffffff' : '#1c3045';
+    const tooltipTitle = isLight ? '#101c2c' : '#ffffff';
+    const tooltipBody = isLight ? '#3b4e63' : '#c5d0dc';
+    const tooltipBorder = isLight ? 'rgba(184, 147, 84, 0.3)' : 'rgba(197, 164, 109, 0.3)';
+
+    // Update shared defaults
+    chartDefaults.plugins.legend.labels.color = textColor;
+    chartDefaults.plugins.tooltip.backgroundColor = tooltipBg;
+    chartDefaults.plugins.tooltip.titleColor = tooltipTitle;
+    chartDefaults.plugins.tooltip.bodyColor = tooltipBody;
+    chartDefaults.plugins.tooltip.borderColor = tooltipBorder;
+    chartDefaults.scales.x.grid.color = gridColor;
+    chartDefaults.scales.x.ticks.color = textColor;
+    chartDefaults.scales.y.grid.color = gridColor;
+    chartDefaults.scales.y.ticks.color = textColor;
+
+    // Refresh any active Chart instances
+    if (window.Chart && Chart.instances) {
+        Object.values(Chart.instances).forEach(chart => {
+            if (chart.options.scales && chart.options.scales.x) {
+                chart.options.scales.x.grid.color = gridColor;
+                chart.options.scales.x.ticks.color = textColor;
+            }
+            if (chart.options.scales && chart.options.scales.y) {
+                chart.options.scales.y.grid.color = gridColor;
+                chart.options.scales.y.ticks.color = textColor;
+            }
+            if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+                chart.options.plugins.legend.labels.color = textColor;
+            }
+            chart.update();
+        });
+    }
+});
