@@ -12,16 +12,88 @@ to external webhooks, SMS gateways, and WhatsApp endpoints with:
 
 import hmac
 import hashlib
+import ipaddress
 import json
 import logging
+import socket
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional, Tuple, List
+from urllib.parse import urlparse
 from flask import current_app
 from ..extensions import db
 from ..models.webhook_config import WebhookConfig
 from .http_client import get_http_session, sanitize_url
 
 logger = logging.getLogger(__name__)
+
+_BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain", "metadata.google.internal"}
+
+
+def _is_disallowed_ip(ip_str: str) -> bool:
+    """Return True if the IP is private, loopback, link-local, multicast, reserved, or unspecified."""
+    try:
+        ip_obj = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return True
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+        or ip_obj.is_unspecified
+        or not ip_obj.is_global
+    )
+
+
+def validate_webhook_url(url: str, require_dns: bool = True) -> Tuple[bool, str]:
+    """Validate that a webhook URL is HTTP(S) and does not target internal/private networks."""
+    if not url or not isinstance(url, str):
+        return False, "Webhook destination URL is empty"
+
+    parsed = urlparse(url.strip())
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False, "Webhook URL must use http or https scheme"
+    if parsed.username or parsed.password:
+        return False, "Webhook URL must not contain embedded credentials"
+
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname:
+        return False, "Webhook URL must include a valid hostname"
+    if (
+        hostname in _BLOCKED_HOSTNAMES
+        or hostname.endswith(".local")
+        or hostname.endswith(".internal")
+    ):
+        return False, "Webhook target hostname is not permitted"
+
+    # Reject literal private/loopback/link-local IPs immediately
+    try:
+        ipaddress.ip_address(hostname)
+        if _is_disallowed_ip(hostname):
+            return False, "Webhook target IP address is not permitted"
+        return True, ""
+    except ValueError:
+        pass
+
+    # Resolve hostname and reject if any returned IP is private/internal
+    port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    try:
+        addr_info = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        if require_dns:
+            return False, "Unable to resolve webhook hostname"
+        return True, ""
+
+    if not addr_info:
+        return False, "Unable to resolve webhook hostname"
+
+    for entry in addr_info:
+        resolved_ip = entry[4][0]
+        if _is_disallowed_ip(resolved_ip):
+            return False, "Webhook target resolves to a disallowed internal IP address"
+
+    return True, ""
 
 
 def generate_hmac_signature(payload_bytes: bytes, secret: str) -> str:
@@ -190,6 +262,11 @@ def send_webhook_request(
     if not url:
         return False, 0, "Webhook destination URL is empty"
 
+    is_valid, err_reason = validate_webhook_url(url, require_dns=True)
+    if not is_valid:
+        logger.warning(f"Blocked unsafe webhook URL {sanitize_url(url)}: {err_reason}")
+        return False, 0, err_reason
+
     payload_json = json.dumps(payload, default=str)
     payload_bytes = payload_json.encode("utf-8")
 
@@ -214,6 +291,7 @@ def send_webhook_request(
             data=payload_bytes,
             headers=headers,
             timeout=(3.05, timeout),
+            allow_redirects=False,
         )
         status_code = response.status_code
         success = 200 <= status_code < 300
@@ -275,9 +353,7 @@ def dispatch_budget_alert(
 
     # 1. Dispatch to user-configured WebhookConfig records
     if user and hasattr(user, "user_id"):
-        query = WebhookConfig.query.filter_by(
-            user_id=user.user_id, is_active=True
-        )
+        query = WebhookConfig.query.filter_by(user_id=user.user_id, is_active=True)
         if alert_level == "warning":
             query = query.filter_by(alert_on_warning=True)
         elif alert_level == "exceeded":
@@ -330,7 +406,9 @@ def dispatch_budget_alert(
             payload = build_channel_payload(
                 channel, alert_data, phone_number=getattr(user, "phone", None)
             )
-            success, code, resp = send_webhook_request(url=env_url.strip(), payload=payload)
+            success, code, resp = send_webhook_request(
+                url=env_url.strip(), payload=payload
+            )
             results.append(
                 {
                     "source": f"env_{channel}",

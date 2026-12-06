@@ -16,17 +16,26 @@ csrf = CSRFProtect()
 mail = Mail()
 oauth = OAuth()
 
-# Configurable CORS for SocketIO (disallows wildcard '*' to prevent cross-site hijacking)
-_cors_env = os.getenv("CORS_ALLOWED_ORIGINS")
-if _cors_env:
-    cors_origins = [o.strip() for o in _cors_env.split(",") if o.strip()]
-else:
-    cors_origins = [
+
+def get_cors_allowed_origins():
+    """Return allowed Socket.IO CORS origins, disallowing wildcard '*' and dev defaults in production."""
+    cors_env = os.getenv("CORS_ALLOWED_ORIGINS")
+    if cors_env:
+        return [
+            o.strip() for o in cors_env.split(",") if o.strip() and o.strip() != "*"
+        ]
+    if os.getenv("FLASK_ENV", "development").lower() == "production":
+        return []
+    return [
         "http://localhost:5000",
         "http://127.0.0.1:5000",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
+
+
+# Configurable CORS for SocketIO (disallows wildcard '*' to prevent cross-site hijacking)
+cors_origins = get_cors_allowed_origins()
 
 socketio = SocketIO(cors_allowed_origins=cors_origins, async_mode="threading")
 

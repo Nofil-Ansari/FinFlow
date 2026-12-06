@@ -37,15 +37,26 @@ def index():
 
     date_from = request.args.get("date_from")
     if date_from:
-        query = query.filter(Transaction.transaction_date >= date_from)
+        try:
+            query = query.filter(
+                Transaction.transaction_date >= date.fromisoformat(date_from)
+            )
+        except ValueError:
+            flash("Invalid start date filter ignored.", "warning")
 
     date_to = request.args.get("date_to")
     if date_to:
-        query = query.filter(Transaction.transaction_date <= date_to)
+        try:
+            query = query.filter(
+                Transaction.transaction_date <= date.fromisoformat(date_to)
+            )
+        except ValueError:
+            flash("Invalid end date filter ignored.", "warning")
 
     search = request.args.get("search", "").strip()
     if search:
-        query = query.filter(Transaction.description.ilike(f"%{search}%"))
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(Transaction.description.ilike(f"%{escaped}%", escape="\\"))
 
     pagination = query.order_by(Transaction.transaction_date.desc()).paginate(
         page=page, per_page=per_page, error_out=False

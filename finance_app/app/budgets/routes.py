@@ -106,8 +106,12 @@ def webhooks():
             name=form.name.data.strip(),
             channel_type=form.channel_type.data,
             url=form.url.data.strip(),
-            phone_number=form.phone_number.data.strip() if form.phone_number.data else None,
-            secret_token=form.secret_token.data.strip() if form.secret_token.data else None,
+            phone_number=(
+                form.phone_number.data.strip() if form.phone_number.data else None
+            ),
+            secret_token=(
+                form.secret_token.data.strip() if form.secret_token.data else None
+            ),
             alert_on_warning=form.alert_on_warning.data,
             alert_on_exceeded=form.alert_on_exceeded.data,
             is_active=True,
@@ -152,7 +156,7 @@ def test_webhook(config_id):
         id=config_id, user_id=current_user.user_id
     ).first_or_404()
 
-    success, code, msg = test_webhook_connection(config)
+    success, code, _msg = test_webhook_connection(config)
     if success:
         flash(
             f"✅ Test webhook sent successfully to '{config.name}'! (Status: {code})",
@@ -160,7 +164,7 @@ def test_webhook(config_id):
         )
     else:
         flash(
-            f"⚠️ Webhook test failed for '{config.name}'. HTTP: {code} | Detail: {msg}",
+            f"⚠️ Webhook test failed for '{config.name}'. HTTP Status: {code}",
             "danger",
         )
 
@@ -179,4 +183,3 @@ def delete_webhook(config_id):
     db.session.commit()
     flash(f"Webhook dispatcher '{name}' deleted.", "info")
     return redirect(url_for("budgets.webhooks"))
-

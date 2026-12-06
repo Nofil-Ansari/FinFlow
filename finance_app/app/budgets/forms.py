@@ -7,7 +7,14 @@ from wtforms import (
     BooleanField,
     SubmitField,
 )
-from wtforms.validators import DataRequired, NumberRange, Length, Optional, URL
+from wtforms.validators import (
+    DataRequired,
+    NumberRange,
+    Length,
+    Optional,
+    ValidationError,
+)
+from ..services.webhook_dispatcher import validate_webhook_url
 
 
 class BudgetForm(FlaskForm):
@@ -40,7 +47,9 @@ class WebhookConfigForm(FlaskForm):
     url = StringField(
         "Webhook Destination URL",
         validators=[DataRequired(), Length(max=500)],
-        render_kw={"placeholder": "https://api.your-gateway.com/webhook or https://hooks.slack.com/..."},
+        render_kw={
+            "placeholder": "https://api.your-gateway.com/webhook or https://hooks.slack.com/..."
+        },
     )
     phone_number = StringField(
         "Recipient Phone Number (Optional)",
@@ -62,3 +71,7 @@ class WebhookConfigForm(FlaskForm):
     )
     submit = SubmitField("Save Webhook Dispatcher")
 
+    def validate_url(self, field):
+        is_valid, reason = validate_webhook_url(field.data, require_dns=False)
+        if not is_valid:
+            raise ValidationError(reason)

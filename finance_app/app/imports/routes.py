@@ -1,7 +1,15 @@
 import os
 import json
 import uuid
-from flask import render_template, redirect, url_for, flash, request, session, current_app
+from flask import (
+    render_template,
+    redirect,
+    url_for,
+    flash,
+    request,
+    session,
+    current_app,
+)
 from flask_login import login_required, current_user
 from . import imports_bp
 from .parser import parse_csv, clean_data
@@ -65,12 +73,22 @@ def upload():
         file = request.files.get("csv_file")
         account_id = request.form.get("account_id", type=int)
 
-        if not file or not file.filename.endswith(".csv"):
+        if not file or not file.filename or not file.filename.lower().endswith(".csv"):
             flash("Please upload a valid CSV file.", "danger")
             return render_template("imports/upload.html", accounts=accounts)
 
-        if not account_id:
-            flash("Please select an account.", "danger")
+        account = (
+            Account.query.filter_by(
+                account_id=account_id,
+                user_id=current_user.user_id,
+                is_deleted=False,
+                is_active=True,
+            ).first()
+            if account_id
+            else None
+        )
+        if not account:
+            flash("Please select a valid account.", "danger")
             return render_template("imports/upload.html", accounts=accounts)
 
         content = file.read()
@@ -115,9 +133,19 @@ def confirm():
         rows = session.get("import_all_rows", [])
 
     account_id = session.get("import_account_id")
+    account = (
+        Account.query.filter_by(
+            account_id=account_id,
+            user_id=current_user.user_id,
+            is_deleted=False,
+            is_active=True,
+        ).first()
+        if account_id
+        else None
+    )
 
-    if not rows or not account_id:
-        flash("No data to import. Please upload again.", "danger")
+    if not rows or not account:
+        flash("No data to import or invalid account. Please upload again.", "danger")
         return redirect(url_for("imports.upload"))
 
     # Get column mapping from form
@@ -176,8 +204,14 @@ def confirm():
             desc = record.get("description", "")
             suggested_cat = auto_categorize(desc)
             cat_id = user_categories.get(suggested_cat)
-            if cat_id and (cat_id, record["date"].month, record["date"].year) not in checked_categories:
-                checked_categories.add((cat_id, record["date"].month, record["date"].year))
+            if (
+                cat_id
+                and (cat_id, record["date"].month, record["date"].year)
+                not in checked_categories
+            ):
+                checked_categories.add(
+                    (cat_id, record["date"].month, record["date"].year)
+                )
                 try:
                     check_and_alert(current_user.user_id, cat_id, record["date"])
                 except Exception:

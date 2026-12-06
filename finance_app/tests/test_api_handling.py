@@ -319,6 +319,7 @@ class ApiHandlingTestCase(unittest.TestCase):
     def test_socketio_cors_origins_restricted(self):
         """SocketIO cors_allowed_origins must not allow wildcard '*'."""
         from app.extensions import cors_origins
+
         self.assertNotEqual(cors_origins, "*")
         self.assertIsInstance(cors_origins, list)
         self.assertTrue(any("localhost" in str(o) for o in cors_origins))
@@ -330,14 +331,24 @@ class ApiHandlingTestCase(unittest.TestCase):
                 create_app("production")
             self.assertIn("SECRET_KEY", str(ctx.exception))
 
-        with patch.dict("os.environ", {"SECRET_KEY": "dev-secret-change-me-in-production"}, clear=False):
+        with patch.dict(
+            "os.environ",
+            {"SECRET_KEY": "dev-secret-change-me-in-production"},
+            clear=False,
+        ):
             with self.assertRaises(ValueError) as ctx:
                 create_app("production")
             self.assertIn("SECRET_KEY", str(ctx.exception))
 
-        with patch.dict("os.environ", {"SECRET_KEY": "super-strong-production-key-999!"}, clear=False):
+        with patch.dict(
+            "os.environ",
+            {"SECRET_KEY": "super-strong-production-key-999!"},
+            clear=False,
+        ):
             prod_app = create_app("production")
-            self.assertEqual(prod_app.config["SECRET_KEY"], "super-strong-production-key-999!")
+            self.assertEqual(
+                prod_app.config["SECRET_KEY"], "super-strong-production-key-999!"
+            )
 
     def test_auth_rate_limiting_enforcement(self):
         """When rate limiting is enabled, excessive login attempts return 429."""
@@ -347,7 +358,10 @@ class ApiHandlingTestCase(unittest.TestCase):
                 db.create_all()
                 client = app.test_client()
                 status_codes = [
-                    client.post("/auth/login", data={"email": "bad@example.com", "password": "wrong"}).status_code
+                    client.post(
+                        "/auth/login",
+                        data={"email": "bad@example.com", "password": "wrong"},
+                    ).status_code
                     for _ in range(12)
                 ]
                 self.assertIn(429, status_codes)
@@ -358,17 +372,23 @@ class ApiHandlingTestCase(unittest.TestCase):
         import tempfile
         import joblib
         from app.services.spending_predictor import FEATURE_COLS
+
         with tempfile.NamedTemporaryFile(suffix=".pkl", delete=False) as tmp:
             tmp_path = tmp.name
 
         try:
-            data = {"model": "mock_gb_model", "encoder": None, "feature_cols": FEATURE_COLS}
+            data = {
+                "model": "mock_gb_model",
+                "encoder": None,
+                "feature_cols": FEATURE_COLS,
+            }
             joblib.dump(data, tmp_path)
             loaded = joblib.load(tmp_path)
             self.assertEqual(loaded["model"], "mock_gb_model")
             self.assertEqual(loaded["feature_cols"], FEATURE_COLS)
         finally:
             import os
+
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
 
@@ -381,6 +401,7 @@ class ApiHandlingTestCase(unittest.TestCase):
             _cleanup_import,
             _get_import_storage_path,
         )
+
         test_id = "test-uuid-98765"
         dummy_rows = [["2026-03-01", "1500", "expense", "Groceries"]] * 50
 
@@ -394,6 +415,87 @@ class ApiHandlingTestCase(unittest.TestCase):
 
         _cleanup_import(test_id)
         self.assertFalse(os.path.exists(path))
+
+    def test_socketio_cors_rejects_wildcard_and_dev_defaults_in_production(self):
+        """SocketIO CORS helper must filter '*' and not expose dev ports in production."""
+        from app.extensions import get_cors_allowed_origins
+
+        with patch.dict("os.environ", {"CORS_ALLOWED_ORIGINS": "*"}, clear=False):
+            self.assertEqual(get_cors_allowed_origins(), [])
+
+        with patch.dict(
+            "os.environ",
+            {"CORS_ALLOWED_ORIGINS": "*, https://app.example.com"},
+            clear=False,
+        ):
+            self.assertEqual(get_cors_allowed_origins(), ["https://app.example.com"])
+
+        with patch.dict(
+            "os.environ",
+            {"FLASK_ENV": "production", "CORS_ALLOWED_ORIGINS": ""},
+            clear=False,
+        ):
+            self.assertEqual(get_cors_allowed_origins(), [])
+
+    def test_socketio_unauthenticated_connections_rejected(self):
+        """Unauthenticated SocketIO clients must be rejected on '/' and '/ws/ledger'."""
+        from app.extensions import socketio
+
+        app = create_app("testing")
+        with app.app_context():
+            db.create_all()
+            default_client = socketio.test_client(app, namespace="/")
+            self.assertFalse(default_client.is_connected("/"))
+
+            ledger_client = socketio.test_client(app, namespace="/ws/ledger")
+            self.assertFalse(ledger_client.is_connected("/ws/ledger"))
+
+    def test_socketio_authenticated_room_isolation(self):
+        """Authenticated client connects to '/ws/ledger' and only receives own user room events."""
+        from app.extensions import socketio
+        from app.models.user import User
+        from app.services.ledger_stream import broadcast_ledger_event
+
+        app = create_app("testing")
+        with app.app_context():
+            db.create_all()
+            user_a = User(name="User A", email="usera_ws@example.com")
+            user_a.set_password("Password123!")
+            user_b = User(name="User B", email="userb_ws@example.com")
+            user_b.set_password("Password123!")
+            db.session.add_all([user_a, user_b])
+            db.session.commit()
+
+            flask_client = app.test_client()
+            resp = flask_client.post(
+                "/auth/login",
+                data={"email": "usera_ws@example.com", "password": "Password123!"},
+                follow_redirects=True,
+            )
+            self.assertEqual(resp.status_code, 200)
+
+            ws_client = socketio.test_client(
+                app, namespace="/ws/ledger", flask_test_client=flask_client
+            )
+            self.assertTrue(ws_client.is_connected("/ws/ledger"))
+            # Drain initial ledger_status event
+            ws_client.get_received("/ws/ledger")
+
+            # Broadcast to User B should NOT arrive on User A's socket
+            broadcast_ledger_event(
+                user_b.user_id, "transaction_created", {"amount": 999}
+            )
+            self.assertEqual(ws_client.get_received("/ws/ledger"), [])
+
+            # Broadcast to User A SHOULD arrive on User A's socket
+            broadcast_ledger_event(
+                user_a.user_id, "transaction_created", {"amount": 123}
+            )
+            received = ws_client.get_received("/ws/ledger")
+            self.assertEqual(len(received), 1)
+            self.assertEqual(received[0]["name"], "ledger_event")
+            self.assertEqual(received[0]["args"][0]["data"]["amount"], 123)
+            ws_client.disconnect(namespace="/ws/ledger")
 
 
 if __name__ == "__main__":

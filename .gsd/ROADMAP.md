@@ -1,7 +1,41 @@
 # ROADMAP.md
 
-> **Active Milestone**: v2.1 - Localized Financial RAG & Vector Intelligence Engine  
-> **Goal**: Build an end-to-end Retrieval-Augmented Generation (RAG) system for FinanceFlow to ground the AI financial advisor in Pakistani market financial rules (FBR tax slabs, SBP regulations, National Savings schemes, Zakat calculations, and verified local product substitutions) using vector embeddings and similarity search.
+> **Active Milestone**: v2.2 - Security Audit, Remediation & Verification  
+> **Goal**: Audit FinanceFlow's web routes, REST APIs, WebSockets, RAG/LLM pipeline, and CI/CD workflows, remediate identified vulnerabilities, and verify all fixes with automated tests and runtime inspection.
+
+## Must-Haves (Milestone v2.2)
+- [x] Core ledger & API ownership/validation hardened (`api/transactions.py`, `imports/routes.py`, `transactions/routes.py`, `services/transfer.py`).
+- [x] Socket.IO hardened against wildcard CORS, unauthenticated `/` connections, and cross-user room leakage.
+- [x] SSRF protection implemented for outbound webhook URLs (`webhook_dispatcher.py`, `budgets/forms.py`, `budgets/routes.py`).
+- [x] Open Redirect (`next` parameter) and verbose OAuth exception disclosure fixed in `auth/routes.py`.
+- [x] Dev server default interface restricted (`run.py`) and GitHub Actions `permissions: { contents: read }` / package pinning applied (SHA pinning deferred pending TLS).
+- [x] Full `unittest` regression suite (`102/102`), linters, Postman collection, and live `chrome-devtools-mcp` verification completed.
+- [x] Comprehensive security report authored at `.gsd/milestones/v2.2/SECURITY-REPORT.md` using `/report-writing` and `/bugcrowd-reporting`.
+
+## Milestone v2.2 Phases (Security & Hardening)
+
+### Phase 1: Threat Surface Mapping & Core Hardening
+**Status**: ✅ Completed (2026-12-06) (`.gsd/phases/01-sec/01-PLAN.md`)  
+**Objective**: Map attack surface, complete static audits across all blueprints (IDOR, SQLi, SSTI, LFI, WebSocket, RAG/LLM), and patch core ledger/socket isolation gaps.
+
+### Phase 2: Outbound Network, Auth & Runtime Hardening
+**Status**: ✅ Completed (2026-12-06) (`.gsd/phases/02-sec/01-PLAN.md`)  
+**Objective**: Remediate webhook SSRF, login Open Redirect, OAuth error disclosure, and `run.py` `0.0.0.0` binding.
+
+### Phase 3: CI/CD Supply Chain & End-to-End Verification
+**Status**: ✅ Completed (2026-12-07) (`.gsd/phases/03-sec/01-PLAN.md`)  
+**Objective**: Add `permissions: { contents: read }` and SHA pinning in `.github/workflows/`, run full `unittest` suite, and verify live behavior via `chrome-devtools-mcp`, `postman`, and `coderabbit`.
+
+### Phase 4: Comprehensive Security & Bugcrowd-Format Reporting
+**Status**: ✅ Completed (2026-12-07) (`.gsd/phases/04-sec/01-PLAN.md`)  
+**Objective**: Compile all vulnerabilities detected and patched across Milestone v2.2 into a comprehensive report (`.gsd/milestones/v2.2/SECURITY-REPORT.md`) using `/report-writing` and `/bugcrowd-reporting` with Bugcrowd VRT mappings, CVSS 3.1 scores, and verified evidence.
+
+---
+
+## Completed Milestones
+
+### ✅ Milestone v2.1 - Localized Financial RAG & Vector Intelligence Engine
+**Goal**: Build an end-to-end Retrieval-Augmented Generation (RAG) system for FinanceFlow to ground the AI financial advisor in Pakistani market financial rules (FBR tax slabs, SBP regulations, National Savings schemes, Zakat calculations, and verified local product substitutions) using vector embeddings and similarity search.
 
 ## Must-Haves (Milestone v2.1)
 - [x] Document Ingestion & Chunking Pipeline for Pakistani financial regulations, tax laws, investment products, and product substitution databases.

@@ -1,13 +1,14 @@
 # STATE.md - Project Memory
 
 ## Active Milestone
-**Milestone**: v2.1 - Localized Financial RAG & Vector Intelligence Engine  
+**Milestone**: v2.2 - Security Audit, Remediation & Verification  
 **Active Branch**: main  
-**Last Updated**: 2026-11-29  
+**Last Updated**: 2026-12-06  
 
 ## Current Position
-- **Milestone**: v2.1 (Complete & Audited)
-- **Status**: ✅ All 96 tests passing (100%), 0 blockers, 0 security vulnerabilities.
+- **Milestone**: v2.2 (Complete — `.gsd/milestones/v2.2/MILESTONE.md`)
+- **Status**: ✅ All 4 phases complete (`102/102` tests passing, `black --check` & `ruff` passing, live `chrome-devtools-mcp` verified, Postman collection created, `.gsd/milestones/v2.2/SECURITY-REPORT.md` compiled). Three low-severity defense-in-depth items and CI SHA pinning remain tracked in `.gsd/TODO.md`.
+- **Previous Milestone**: v2.1 Complete (`96/96` baseline tests)
 - **Audit & Hardening Commits**:
   - `11f47f8` (Wave 1: PgVector operator fix + RAG null guards)
   - `4aef433` (Wave 2: Security hardening: SocketIO CORS, strict prod SECRET_KEY, auth rate limiting, joblib persistence)
@@ -25,7 +26,8 @@
 - [x] Phase 5: UI Citations, Verification & Benchmark Testing (`.gsd/phases/05-rag/01-PLAN.md`)
 
 ## Next Steps
-1. Milestone v2.1 is complete. Milestone v2.0 (Production Deployment & Continuous Delivery) remains paused and ready to resume.
+1. Milestone v2.2 is complete; review [SECURITY-REPORT.md](file:///D:/Projects/Project/.gsd/milestones/v2.2/SECURITY-REPORT.md) and remaining low-priority hardening items in `.gsd/TODO.md`.
+2. Milestone v2.0 (Production Deployment & Continuous Delivery) remains paused and ready to resume.
 
 ---
 

@@ -1,3 +1,5 @@
+import logging
+from urllib.parse import urlparse
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from . import auth_bp
@@ -6,6 +8,19 @@ from ..extensions import db, oauth, limiter
 from ..models.user import User
 from ..models.category import Category
 from ..models.tag import Tag
+
+logger = logging.getLogger(__name__)
+
+
+def _is_safe_redirect_url(target):
+    """Allow only relative same-origin redirect paths."""
+    if not target or not isinstance(target, str):
+        return False
+    cleaned = target.strip()
+    if "\\" in cleaned or cleaned.startswith("//"):
+        return False
+    parsed = urlparse(cleaned)
+    return not parsed.scheme and not parsed.netloc and parsed.path.startswith("/")
 
 
 def _seed_defaults_for_user(user):
@@ -67,8 +82,13 @@ def login():
             remember = form.remember.data if hasattr(form, "remember") else True
             login_user(user, remember=remember)
             next_page = request.args.get("next")
+            target = (
+                next_page
+                if _is_safe_redirect_url(next_page)
+                else url_for("dashboard.index")
+            )
             flash(f"Welcome back, {user.display_name}!", "success")
-            return redirect(next_page or url_for("dashboard.index"))
+            return redirect(target)
         flash(
             "Invalid email or password. Please check your credentials or use the demo account below.",
             "danger",
@@ -178,9 +198,13 @@ def google_callback():
         flash(f"Welcome, {user.display_name}! Signed in with Google.", "success")
         return redirect(url_for("dashboard.index"))
 
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        flash(f"Google sign-in failed: {str(e)}", "danger")
+        logger.exception("Google OAuth sign-in failed")
+        flash(
+            "Google sign-in failed. Please try again or sign in with email.",
+            "danger",
+        )
         return redirect(url_for("auth.login"))
 
 

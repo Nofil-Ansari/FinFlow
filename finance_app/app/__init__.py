@@ -146,8 +146,9 @@ def _register_user_loader():
 
 def _register_websocket_namespaces():
     """Register WebSocket namespaces for real-time streaming."""
-    from .services.ledger_stream import LedgerNamespace
+    from .services.ledger_stream import DefaultNamespace, LedgerNamespace
 
+    socketio.on_namespace(DefaultNamespace("/"))
     socketio.on_namespace(LedgerNamespace("/ws/ledger"))
 
 

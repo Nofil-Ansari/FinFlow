@@ -11,9 +11,19 @@ import logging
 from datetime import datetime
 from flask import request
 from flask_login import current_user
-from flask_socketio import Namespace, emit, disconnect, join_room, leave_room
+from flask_socketio import Namespace, emit, join_room, leave_room
 
 logger = logging.getLogger(__name__)
+
+
+class DefaultNamespace(Namespace):
+    """Default WebSocket namespace enforcing authentication on '/'."""
+
+    def on_connect(self):
+        """Reject unauthenticated connections to the default namespace."""
+        if not current_user.is_authenticated:
+            logger.warning("Unauthenticated WebSocket connection attempt on '/'")
+            return False
 
 
 class LedgerNamespace(Namespace):
@@ -22,12 +32,10 @@ class LedgerNamespace(Namespace):
     def on_connect(self):
         """Authenticate client on WebSocket connection.
 
-        Requires the user to be authenticated via Flask-Login session cookie
-        or an auth_token query parameter matching the user's session.
+        Requires the user to be authenticated via Flask-Login session cookie.
         """
         if not current_user.is_authenticated:
             logger.warning("Unauthenticated WebSocket connection attempt")
-            disconnect()
             return False
 
         user_room = f"user_{current_user.user_id}"

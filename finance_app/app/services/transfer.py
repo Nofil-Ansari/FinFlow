@@ -24,26 +24,41 @@ def fund_transfer(from_account_id, to_account_id, amount, user_id, notes=None):
     if amount <= 0:
         raise ValueError("Amount must be positive.")
 
-    from_account = db.session.get(Account, from_account_id)
-    to_account = db.session.get(Account, to_account_id)
-
-    if not from_account or from_account.is_deleted:
-        raise ValueError(f"Source account {from_account_id} not found.")
-    if not to_account or to_account.is_deleted:
-        raise ValueError(f"Destination account {to_account_id} not found.")
-    if not from_account.is_active:
-        raise ValueError(f"Source account {from_account_id} is inactive.")
-    if not to_account.is_active:
-        raise ValueError(f"Destination account {to_account_id} is inactive.")
-
-    current_balance = get_balance(from_account_id)
-    if current_balance < amount:
-        raise ValueError(
-            f"Insufficient balance for transfer. "
-            f"Available: {current_balance}, requested: {amount}"
-        )
-
     try:
+        # Lock both accounts in deterministic ascending ID order to prevent deadlocks
+        locked_accounts = {
+            acc.account_id: acc
+            for acc in (
+                db.session.query(Account)
+                .filter(Account.account_id.in_([from_account_id, to_account_id]))
+                .order_by(Account.account_id.asc())
+                .with_for_update()
+                .all()
+            )
+        }
+        from_account = locked_accounts.get(from_account_id)
+        to_account = locked_accounts.get(to_account_id)
+
+        if (
+            not from_account
+            or from_account.is_deleted
+            or from_account.user_id != user_id
+        ):
+            raise ValueError(f"Source account {from_account_id} not found.")
+        if not to_account or to_account.is_deleted or to_account.user_id != user_id:
+            raise ValueError(f"Destination account {to_account_id} not found.")
+        if not from_account.is_active:
+            raise ValueError(f"Source account {from_account_id} is inactive.")
+        if not to_account.is_active:
+            raise ValueError(f"Destination account {to_account_id} is inactive.")
+
+        current_balance = get_balance(from_account_id)
+        if current_balance < amount:
+            raise ValueError(
+                f"Insufficient balance for transfer. "
+                f"Available: {current_balance}, requested: {amount}"
+            )
+
         # Debit source
         txn_out = Transaction(
             user_id=user_id,

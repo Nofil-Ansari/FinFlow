@@ -120,6 +120,35 @@ class FinanceFlowTestCase(unittest.TestCase):
         resp_logout = self.logout()
         self.assertIn(b"You have been logged out.", resp_logout.data)
 
+    def test_login_open_redirect_blocked(self):
+        """External and protocol-relative 'next' parameters must fall back to dashboard."""
+        for evil_next in [
+            "https://evil.example/phish",
+            "//evil.example/phish",
+            "http://evil.example",
+            "/\\evil.example",
+        ]:
+            resp = self.client.post(
+                f"/auth/login?next={evil_next}",
+                data={"email": "test@financeflow.com", "password": "Secret123!"},
+                follow_redirects=False,
+            )
+            self.assertEqual(resp.status_code, 302)
+            self.assertTrue(
+                resp.headers["Location"].endswith("/dashboard/"),
+                f"Expected safe dashboard redirect for {evil_next}, got {resp.headers['Location']}",
+            )
+            self.logout()
+
+        # Valid relative path is preserved
+        resp_ok = self.client.post(
+            "/auth/login?next=/transactions/",
+            data={"email": "test@financeflow.com", "password": "Secret123!"},
+            follow_redirects=False,
+        )
+        self.assertEqual(resp_ok.status_code, 302)
+        self.assertTrue(resp_ok.headers["Location"].endswith("/transactions/"))
+
     # -------------------------------------------------------------
     # 2. Account CRUD & Balance Tests
     # -------------------------------------------------------------
@@ -546,18 +575,24 @@ class FinanceFlowTestCase(unittest.TestCase):
 
     def test_google_oauth_unconfigured_redirect(self):
         from unittest.mock import patch
+
         with patch("app.auth.routes.oauth.create_client", return_value=None):
-            resp_login = self.client.get("/auth/login/google?mode=login", follow_redirects=True)
+            resp_login = self.client.get(
+                "/auth/login/google?mode=login", follow_redirects=True
+            )
             self.assertEqual(resp_login.status_code, 200)
             self.assertIn(b"Google OAuth is not configured", resp_login.data)
 
-            resp_reg = self.client.get("/auth/login/google?mode=register", follow_redirects=True)
+            resp_reg = self.client.get(
+                "/auth/login/google?mode=register", follow_redirects=True
+            )
             self.assertEqual(resp_reg.status_code, 200)
             self.assertIn(b"Create Your Account", resp_reg.data)
             self.assertIn(b"Google OAuth is not configured", resp_reg.data)
 
     def test_google_oauth_callback_creates_and_logs_in_new_user(self):
         from unittest.mock import MagicMock, patch
+
         mock_google = MagicMock()
         mock_google.authorize_access_token.return_value = {
             "userinfo": {
@@ -580,6 +615,7 @@ class FinanceFlowTestCase(unittest.TestCase):
 
     def test_google_oauth_callback_links_existing_user_case_insensitive(self):
         from unittest.mock import MagicMock, patch
+
         mock_google = MagicMock()
         mock_google.authorize_access_token.return_value = {
             "userinfo": {

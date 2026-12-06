@@ -124,7 +124,9 @@ class WebhookAlertsTestCase(unittest.TestCase):
             "message": "Warning alert text",
             "user": {"phone": "+923009999999"},
         }
-        payload = build_channel_payload("whatsapp", alert_data, phone_number="+923001111111")
+        payload = build_channel_payload(
+            "whatsapp", alert_data, phone_number="+923001111111"
+        )
         self.assertEqual(payload["type"], "whatsapp")
         self.assertEqual(payload["to"], "+923001111111")
         self.assertEqual(payload["body"], "Warning alert text")
@@ -165,12 +167,20 @@ class WebhookAlertsTestCase(unittest.TestCase):
 
         discord_payload = build_channel_payload("discord", alert_data)
         self.assertIn("embeds", discord_payload)
-        self.assertEqual(discord_payload["embeds"][0]["title"], "FinanceFlow Budget Alert: Travel")
+        self.assertEqual(
+            discord_payload["embeds"][0]["title"], "FinanceFlow Budget Alert: Travel"
+        )
 
     # ── Unit Tests: HTTP Webhook Request Delivery ────────────────────────────
 
+    @patch(
+        "app.services.webhook_dispatcher.socket.getaddrinfo",
+        return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+    )
     @patch("app.services.webhook_dispatcher.get_http_session")
-    def test_send_webhook_request_success_with_signature(self, mock_session_getter):
+    def test_send_webhook_request_success_with_signature(
+        self, mock_session_getter, _mock_dns
+    ):
         """Verify successful HTTP delivery sends HMAC header and Bearer token."""
         mock_response = MagicMock()
         mock_response.status_code = 200
@@ -197,8 +207,14 @@ class WebhookAlertsTestCase(unittest.TestCase):
         self.assertTrue(headers["X-FinanceFlow-Signature"].startswith("sha256="))
         self.assertEqual(headers["Authorization"], "Bearer my_hmac_secret")
 
+    @patch(
+        "app.services.webhook_dispatcher.socket.getaddrinfo",
+        return_value=[(2, 1, 6, "", ("93.184.216.34", 443))],
+    )
     @patch("app.services.webhook_dispatcher.get_http_session")
-    def test_send_webhook_request_failure_handling(self, mock_session_getter):
+    def test_send_webhook_request_failure_handling(
+        self, mock_session_getter, _mock_dns
+    ):
         """Verify error handling on non-2xx response or network exception."""
         # 1. 500 Server Error
         mock_response = MagicMock()
@@ -208,13 +224,17 @@ class WebhookAlertsTestCase(unittest.TestCase):
         mock_session.post.return_value = mock_response
         mock_session_getter.return_value = mock_session
 
-        success, code, text = send_webhook_request("https://api.gateway.com/fail", {"event": "test"})
+        success, code, text = send_webhook_request(
+            "https://api.gateway.com/fail", {"event": "test"}
+        )
         self.assertFalse(success)
         self.assertEqual(code, 500)
 
         # 2. Network Timeout Exception
         mock_session.post.side_effect = Exception("Read timeout after 10s")
-        success, code, text = send_webhook_request("https://api.gateway.com/timeout", {"event": "test"})
+        success, code, text = send_webhook_request(
+            "https://api.gateway.com/timeout", {"event": "test"}
+        )
         self.assertFalse(success)
         self.assertEqual(code, 0)
         self.assertIn("Connection error", text)
@@ -261,7 +281,9 @@ class WebhookAlertsTestCase(unittest.TestCase):
         db.session.add(txn1)
         db.session.commit()
 
-        res1 = check_and_alert(self.user.user_id, self.category.category_id, month_start)
+        res1 = check_and_alert(
+            self.user.user_id, self.category.category_id, month_start
+        )
         self.assertIsNone(res1)
         self.assertEqual(mock_send.call_count, 0)
         self.assertEqual(Notification.query.count(), 0)
@@ -278,7 +300,9 @@ class WebhookAlertsTestCase(unittest.TestCase):
         db.session.add(txn2)
         db.session.commit()
 
-        res2 = check_and_alert(self.user.user_id, self.category.category_id, month_start)
+        res2 = check_and_alert(
+            self.user.user_id, self.category.category_id, month_start
+        )
         self.assertEqual(res2, "warning")
         self.assertEqual(mock_send.call_count, 1)
         self.assertEqual(Notification.query.count(), 1)
@@ -297,7 +321,9 @@ class WebhookAlertsTestCase(unittest.TestCase):
         db.session.add(txn3)
         db.session.commit()
 
-        res3 = check_and_alert(self.user.user_id, self.category.category_id, month_start)
+        res3 = check_and_alert(
+            self.user.user_id, self.category.category_id, month_start
+        )
         self.assertIsNone(res3)
         self.assertEqual(mock_send.call_count, 1)  # Still 1, not called again
 
@@ -313,7 +339,9 @@ class WebhookAlertsTestCase(unittest.TestCase):
         db.session.add(txn4)
         db.session.commit()
 
-        res4 = check_and_alert(self.user.user_id, self.category.category_id, month_start)
+        res4 = check_and_alert(
+            self.user.user_id, self.category.category_id, month_start
+        )
         self.assertEqual(res4, "exceeded")
         self.assertEqual(mock_send.call_count, 2)  # Fired exceeded webhook
         self.assertEqual(Notification.query.count(), 2)
@@ -331,7 +359,9 @@ class WebhookAlertsTestCase(unittest.TestCase):
         db.session.add(txn5)
         db.session.commit()
 
-        res5 = check_and_alert(self.user.user_id, self.category.category_id, month_start)
+        res5 = check_and_alert(
+            self.user.user_id, self.category.category_id, month_start
+        )
         self.assertIsNone(res5)
         self.assertEqual(mock_send.call_count, 2)
 
@@ -403,6 +433,62 @@ class WebhookAlertsTestCase(unittest.TestCase):
         )
         self.assertEqual(res_del.status_code, 200)
         self.assertIsNone(db.session.get(WebhookConfig, wh.id))
+
+    def test_webhook_ssrf_targets_blocked(self):
+        """SSRF guardrails must block loopback, RFC1918, metadata IPs, and non-HTTP schemes."""
+        blocked_urls = [
+            "http://127.0.0.1:5000/api/v1/accounts",
+            "http://localhost:5000/admin",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://10.0.0.1/internal",
+            "http://192.168.1.1/router",
+            "http://[::1]:5000/",
+            "file:///etc/passwd",
+            "https://user:pass@api.gateway.com/hook",
+        ]
+        for bad_url in blocked_urls:
+            ok, code, _msg = send_webhook_request(bad_url, {"event": "test"})
+            self.assertFalse(ok, f"Expected {bad_url} to be blocked")
+            self.assertEqual(code, 0)
+
+        # Form validation must also reject internal targets before DB persistence
+        self.login()
+        for bad_url in [
+            "http://127.0.0.1:5000/hook",
+            "http://169.254.169.254/latest/meta-data/",
+            "file:///etc/passwd",
+        ]:
+            res = self.client.post(
+                "/budgets/webhooks",
+                data={
+                    "name": "Bad SSRF Hook",
+                    "channel_type": "generic",
+                    "url": bad_url,
+                },
+                follow_redirects=True,
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertIsNone(
+                WebhookConfig.query.filter_by(url=bad_url).first(),
+                f"Blocked URL {bad_url} should not be saved",
+            )
+
+    @patch(
+        "app.services.webhook_dispatcher.socket.getaddrinfo",
+        return_value=[(2, 1, 6, "", ("127.0.0.1", 443))],
+    )
+    @patch("app.services.webhook_dispatcher.get_http_session")
+    def test_webhook_blocks_dns_resolving_to_private_ip(
+        self, mock_session_getter, _mock_dns
+    ):
+        """Hostnames that resolve to loopback/private IPs must be rejected before POST."""
+        ok, code, msg = send_webhook_request(
+            "https://rebind.attacker.example/hook", {"event": "test"}
+        )
+        self.assertFalse(ok)
+        self.assertEqual(code, 0)
+        self.assertIn("internal IP", msg)
+        mock_session_getter.return_value.post.assert_not_called()
 
 
 if __name__ == "__main__":

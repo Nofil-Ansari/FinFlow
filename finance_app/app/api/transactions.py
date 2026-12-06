@@ -1,7 +1,10 @@
+from datetime import date as date_cls
+from decimal import Decimal, InvalidOperation
 from flask import jsonify, request
 from flask_login import login_required, current_user
 from . import api_bp
 from ..extensions import db
+from ..models.account import Account
 from ..models.transaction import Transaction
 from ..services.budget import check_and_alert
 
@@ -56,16 +59,35 @@ def create_transaction():
         if field not in data:
             return jsonify({"error": f"{field} is required"}), 400
 
-    from datetime import date as date_cls
+    account = Account.query.filter_by(
+        account_id=data["account_id"], user_id=current_user.user_id, is_deleted=False
+    ).first()
+    if not account:
+        return jsonify({"error": "Account not found"}), 404
+
+    if data["transaction_type"] not in ("income", "expense"):
+        return jsonify({"error": "transaction_type must be 'income' or 'expense'"}), 400
+
+    try:
+        amount = Decimal(str(data["amount"]))
+    except (InvalidOperation, TypeError, ValueError):
+        return jsonify({"error": "Invalid amount"}), 400
+    if amount <= 0:
+        return jsonify({"error": "amount must be greater than 0"}), 400
+
+    try:
+        txn_date = date_cls.fromisoformat(data["transaction_date"])
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid transaction_date; expected YYYY-MM-DD"}), 400
 
     txn = Transaction(
         user_id=current_user.user_id,
-        account_id=data["account_id"],
+        account_id=account.account_id,
         category_id=data.get("category_id"),
-        amount=data["amount"],
+        amount=amount,
         transaction_type=data["transaction_type"],
         description=data.get("description", ""),
-        transaction_date=date_cls.fromisoformat(data["transaction_date"]),
+        transaction_date=txn_date,
         currency=data.get("currency", "PKR"),
     )
     db.session.add(txn)
